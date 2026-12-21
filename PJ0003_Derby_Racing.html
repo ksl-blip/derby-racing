@@ -1123,6 +1123,16 @@ function nextWeek(){
     }
   });
 
+  /* 2.5) 牧場中成熟的新馬（未出賽且 2–5 歲）自動移入馬房 */
+  S.horses.forEach(h=>{
+    if(h.loc!=='ranch'||h.preg||h.injury||h.stud) return;
+    if(h.starts===0&&h.age>=2&&h.age<=5){
+      h.loc='stable';
+      rep.push(`${h.name}（${h.age}歲）已成熟，正式入廄。`);
+      addNews(`${h.name} 已成熟，移入馬房接受操練。`);
+    }
+  });
+
   /* 3) 時間推進 */
   S.absWeek++;
   S.w++;
@@ -1388,6 +1398,23 @@ function makeNPC(gid,cond){
     jid:jid, tactic:tactic, fatigue:ri(0,32), cond:ri(74,100), injury:null, isMe:false
   };
 }
+/* 同一場不會有相同騎師：自家馬優先保留，NPC／重複者改用空閒騎師 */
+function dedupeJockeys(race){
+  if(!race) return;
+  const used=Object.create(null);
+  race.entries.forEach(e=>{ if(e.jid){ used[e.jid]=1; } });
+  race.npcs.forEach(nn=>{
+    if(nn.jid&&!used[nn.jid]){ used[nn.jid]=1; return; }
+    const pool=NPC_JOCKEYS.filter(j=>!used[j.id]);
+    if(pool.length){ nn.jid=pick(pool).id; used[nn.jid]=1; } else nn.jid=null;
+  });
+  race.entries.forEach(e=>{
+    if(!e.jid) return;
+    if(!used['E'+e.jid]){ used['E'+e.jid]=1; return; }
+    const pool=NPC_JOCKEYS.filter(j=>!used[j.id]&&!used['E'+j.id]);
+    if(pool.length){ e.jid=pick(pool).id; used['E'+e.jid]=1; }
+  });
+}
 function mkRace(gid,used,cond,force){
   const g=gradeById(gid); const extra=cond||{};
   let name='', town='', dist=0, surface='turf', stake=null;
@@ -1439,7 +1466,7 @@ function mkRace(gid,used,cond,force){
   else size=ri(9,16);
   const npcs=[];
   for(let i=0;i<size-1;i++) npcs.push(makeNPC(gid,npcCond));
-  return {
+  const _race={
     id:'r'+S.absWeek+'_'+ri(100,999)+'_'+ri(10,99),
     size:size,
     gid:gid, grade:g.short, name:name, surface:surface, dist:dist, course:course,
@@ -1447,6 +1474,8 @@ function mkRace(gid,used,cond,force){
     y:S.y, w:S.w, prize:g.prize, fee:g.fee, stake:!!stake,
     npcs:npcs, entries:[], bets:[], done:false, result:null, payout:null, runners:null
   };
+  dedupeJockeys(_race);
+  return _race;
 }
 function genWeeklyRaces(){
   const used={}; const list=[];
@@ -1579,6 +1608,7 @@ function buildPayout(runners,race){
 
 /* ============ §8-3 出賽名單 ============ */
 function buildRunners(race){
+  dedupeJockeys(race);
   const list=[];
   /* 自家馬優先出閘，NPC 只補剩餘名額（全場上限 16 匹） */
   const need=Math.min(race.npcs.length,Math.max(0,16-race.entries.length));
@@ -2650,6 +2680,10 @@ function confirmEnter(rid){
   const tacEl=document.querySelector('input[name=tac]:checked');
   const tactic=tacEl?tacEl.value:'lead';
   if(r.entries.length>=16){ toast('此場 16 匹滿額'); return; }   /* 練馬師＋馬主：自家馬優先，最多 16 匹 */
+  if(r.entries.some(e=>e.jid===jid)){
+    toast(`${jockeyById(jid).name} 已在此場策騎其他馬匹，請另選騎師`);
+    return;
+  }
   const h=horseById(hid); if(!h) return;
   const j=jockeyById(jid);
   const cost=r.fee+j.fee;
