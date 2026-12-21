@@ -549,13 +549,17 @@ const SIRE_MARKET=[
 ];
 
 /* ---- 賽事名稱資料庫 ---- */
-const G1_NAMES=['皐月賞','東京優駿','菊花賞','天皇賞（春）','天皇賞（秋）','ジャパンカップ','有馬記念','桜花賞',
-'オークス','安田記念','スプリンターズS','マイルCS','大阪杯','宝塚記念','ホープフルS','フェブラリーS',
-'NHKマイルC','秋華賞','エリザベス女王杯','チャンピオンズC'];
-const G2_NAMES=['弥生賞','青葉賞','京都新聞杯','セントライト記念','アルゼンチン共和国杯','日経賞','阪神大賞典',
-'中山記念','京都記念','札幌記念','スワンS','京王杯SC','東京新聞杯','目黒記念','スプリングS','毎日王冠'];
-const G3_NAMES=['きさらぎ賞','共同通信杯','若駒S','毎日杯','アーリントンC','ファルコンS','チューリップ賞',
-'フラワーC','京成杯','シンザン記念','小倉大賞典','七夕賞','新潟記念','富士S','キャピタルS','きんもくせいS'];
+/* 虛構賽名池：與真實重賞年曆完全不重疊，避免同一年出現同名賽事 */
+const G1_NAMES=['オータムカップ','グランドチャンピオンS','キングスカップ','ナショナルS','エンパイアS',
+'ロイヤルカップ','マイルグランプリ','スプリントグランプリ','クラシックトロフィー','ゴールドトロフィー',
+'シニアチャンピオンS','オールスターC','ジャパンゴールドC','メモリアルS','センチュリーC',
+'ヤングチャンピオンC','クイーンズカップ','グレートチャレンジ','サマーグランプリ','トウキョウ大賞'];
+const G2_NAMES=['ステップS','プレリュードS','トライアルC','チャレンジカップ','メトロポリタンS','サマーS',
+'オータムS','ウィンターS','スプリングカップ','オーシャンS','フォレストS','マウンテンS','リバーS',
+'ハーバーカップ','ダービートライアル','セレクションS'];
+const G3_NAMES=['ルーキーS','フレッシュS','ニューイヤーS','ウィンターカップ','バレンタインS','サクラS',
+'グリーンS','ブルーS','サンライズS','トワイライトS','イブニングS','ナイトS','スノーS','レインボーS',
+'シルバーS','ブロンズS'];
 /* ---- 真實重賞年曆（G1／G2／G3：月份・馬場・距離・場地與現實一致） ---- */
 const STAKES=[
   /* G1 */
@@ -661,7 +665,7 @@ function stakeMarkUsed(name){
 }
 function stakeFor(gid,used){
   const mo=monthOfWeek(S.w);
-  let pool=STAKES.filter(x=>x.g===gid&&x.m===mo&&!used['S:'+x.name]&&!stakeUsed(x.name));
+  let pool=STAKES.filter(x=>x.g===gid&&x.m===mo&&!x.intl&&!used['S:'+x.name]&&!stakeUsed(x.name));
   /* 該月重賞本年全部辦過／本週已排 → 不再借用真名，改用虛構賽名 */
   if(!pool.length) return null;
   return pick(pool);
@@ -676,6 +680,38 @@ const MEETS={1:['中山','京都','小倉'],2:['東京','京都','小倉'],3:['�
   10:['東京','京都','新潟'],11:['東京','京都','福島'],12:['中山','阪神','中京']};
 function meetsOfMonth(mo){ return MEETS[mo]||TOWNS.slice(0,3); }
 /** 本週開催：在各馬場之間平均分配（每次挑目前場次最少的馬場） */
+/* ---- 海外遠征・重要賽事（每年一次，於所列月份舉辦）---- */
+STAKES.push(
+  /* 香港 */
+  {g:'g1',name:'香港盃',c:'沙田',d:2000,s:'turf',m:12,intl:'香港'},
+  {g:'g1',name:'香港一哩錦標',c:'沙田',d:1600,s:'turf',m:12,intl:'香港'},
+  {g:'g1',name:'香港短途錦標',c:'沙田',d:1200,s:'turf',m:12,intl:'香港'},
+  {g:'g1',name:'香港瓶',c:'沙田',d:2400,s:'turf',m:12,intl:'香港'},
+  /* 沙地阿拉伯 */
+  {g:'g1',name:'沙地盃',c:'利雅得',d:1800,s:'dirt',m:2,intl:'沙地阿拉伯'},
+  {g:'g1',name:'沙地利雅得短途錦標',c:'利雅得',d:1200,s:'dirt',m:2,intl:'沙地阿拉伯'},
+  /* 杜拜 */
+  {g:'g1',name:'杜拜世界盃',c:'美丹',d:2000,s:'dirt',m:3,intl:'杜拜'},
+  {g:'g1',name:'杜拜司馬經典賽',c:'美丹',d:2410,s:'turf',m:3,intl:'杜拜'},
+  {g:'g1',name:'杜拜金莎軒錦標',c:'美丹',d:1200,s:'dirt',m:3,intl:'杜拜'},
+  /* 英國 */
+  {g:'g1',name:'聖詹姆士皇宮錦標',c:'雅士谷',d:1600,s:'turf',m:6,intl:'英國'},
+  {g:'g1',name:'英皇佐治六世及女皇伊利沙伯錦標',c:'雅士谷',d:2400,s:'turf',m:7,intl:'英國'},
+  {g:'g1',name:'英國冠軍錦標',c:'雅士谷',d:2000,s:'turf',m:10,intl:'英國'},
+  /* 法國 */
+  {g:'g1',name:'法國二千堅尼',c:'隆尚',d:1600,s:'turf',m:5,intl:'法國'},
+  {g:'g1',name:'法國橡樹大賽',c:'隆尚',d:2100,s:'turf',m:6,intl:'法國',sex:'牝'},
+  {g:'g1',name:'凱旋門賞',c:'隆尚',d:2400,s:'turf',m:10,intl:'法國'}
+);
+/* 同年賽名登記：真實重賞每年一次，虛構賽名同年亦不重複 */
+function raceNameUsed(name){
+  if(!S.nameLog||S.nameLog.y!==S.y) return false;
+  return S.nameLog.names.indexOf(name)>=0;
+}
+function raceNameMark(name){
+  if(!S.nameLog||S.nameLog.y!==S.y) S.nameLog={y:S.y,names:[]};
+  if(S.nameLog.names.indexOf(name)<0) S.nameLog.names.push(name);
+}
 function pickTown(used){
   const pool=meetsOfMonth(monthOfWeek(S.w));
   let min=1e9, cands=[];
@@ -709,7 +745,28 @@ const SPEED_A=28.48, SPEED_B=1.478;
 function baseSpeed(dist){ return SPEED_A-SPEED_B*Math.log(dist); }
 const SURF_SLOW={turf:1.0,dirt:1.032};                       /* 泥地平均慢 3.2% */
 const COURSE_SLOW={'東京':0.996,'中山':1.008,'阪神':1.0,'京都':1.0,'中京':1.002,
-  '新潟':0.997,'福島':1.005,'小倉':1.006,'札幌':1.003,'函館':1.004};
+  '新潟':0.997,'福島':1.005,'小倉':1.006,'札幌':1.003,'函館':1.004,
+  '沙田':0.995,'跑馬地':1.009,'利雅得':1.007,'美丹':0.997,'雅士谷':1.003,'隆尚':1.004};
+/* 各馬場真實可用路程（草地／泥地），非重賞賽事一律由此抽距離 */
+const DIST_TABLE={
+  '東京':{turf:[1400,1600,1800,2000,2300,2400,2500,3200],dirt:[1300,1400,1600,2100,2400]},
+  '中山':{turf:[1200,1600,1800,2000,2200,2500,3600],dirt:[1200,1800,2400]},
+  '阪神':{turf:[1200,1400,1600,1800,2000,2200,2400,3000],dirt:[1200,1400,1800,2000]},
+  '京都':{turf:[1200,1400,1600,1800,2000,2200,2400,3000,3200],dirt:[1200,1400,1800,1900,2400]},
+  '中京':{turf:[1200,1400,1600,2000,2200],dirt:[1200,1400,1800,1900]},
+  '新潟':{turf:[1000,1200,1400,1600,1800,2000,2200,2400],dirt:[1200,1800,2500]},
+  '福島':{turf:[1200,1800,2000,2600],dirt:[1150,1700,2400]},
+  '小倉':{turf:[1200,1800,2000,2600],dirt:[1000,1700,2400]},
+  '札幌':{turf:[1200,1500,1800,2000,2600],dirt:[1000,1700,2400]},
+  '函館':{turf:[1200,1800,2000,2600],dirt:[1000,1700,2400]},
+  /* 海外 */
+  '沙田':{turf:[1200,1400,1600,1800,2000,2400],dirt:[1200,1650]},
+  '跑馬地':{turf:[1000,1200,1650,1800,2200],dirt:[1200]},
+  '利雅得':{turf:[1200,1600,1800,2100,2400],dirt:[1200,1600,1800,2000]},
+  '美丹':{turf:[1200,1400,1600,1800,2000,2410],dirt:[1200,1400,1600,1900,2000]},
+  '雅士谷':{turf:[1000,1200,1400,1600,2000,2400,4000],dirt:[1200]},
+  '隆尚':{turf:[1000,1200,1300,1400,1600,1800,2000,2100,2400,3000],dirt:[1200,1900]}
+};
 /** 該馬場・距離・場地的「紀錄時間」（＝頂級表現的基準） */
 function recordTime(course,dist,surface){
   const cf=COURSE_SLOW[course]||1;
@@ -1480,7 +1537,9 @@ function mkRace(gid,used,cond,force){
     stake=(force&&STAKES.find(x=>x.name===force&&x.g===gid))||stakeFor(gid,used);
     if(stake){
       name=stake.name; town=stake.c; dist=stake.d; surface=stake.s;
-      used['S:'+name]=1; stakeMarkUsed(name);
+      if(stake.sex) extra.sex=stake.sex;
+      if(stake.age) extra.age=stake.age;
+      used['S:'+name]=1; stakeMarkUsed(name); raceNameMark(name);
     }
   }
   if(!name){
@@ -1497,19 +1556,29 @@ function mkRace(gid,used,cond,force){
         else cand=town+'\u30fb'+pick(COND_WORD)+'\u7279\u5225';
       }
       name=cand;
-      if(!used[cand]) break;
+      if(!used[cand]&&!raceNameUsed(cand)) break;
+    }
+    /* 池已用盡仍重名 → 加註年份以外的識別碼，保證同年唯一 */
+    if(raceNameUsed(name)){
+      let k=2, base=name;
+      while(raceNameUsed(base+'・'+k)) k++;
+      name=base+'・'+k;
     }
     used[name]=1;
+    raceNameMark(name);
   }
   const course=COURSES[town]?town:'\u6771\u4eac';
   if(!dist){
-    if(gid==='new'||gid==='maiden') dist=pick([1200,1400,1600,1800]);
-    else if(gid==='op') dist=pick([1600,1800,2000,2200,2400,2600,3000]);
-    else dist=pick([1400,1600,1800,2000,2200,2400,2600]);
-    dist=Math.round(dist/100)*100;
+    /* 依該馬場真實可用路程（草地／泥地分表）決定距離 */
+    const tb=DIST_TABLE[course]||DIST_TABLE['東京'];
     surface=Math.random()<0.22?'dirt':'turf';
-    if(dist<=1400) surface=Math.random()<0.4?'dirt':'turf';
-    if(name==='\u30d5\u30a7\u30d6\u30e9\u30ea\u30fcS'||name==='\u30c1\u30e3\u30f3\u30d4\u30aa\u30f3\u30baC') surface='dirt';
+    let pool=(surface==='dirt'?tb.dirt:tb.turf)||tb.turf;
+    if(!pool||!pool.length){ surface='turf'; pool=tb.turf; }
+    if(gid==='new'||gid==='maiden'){
+      const short=pool.filter(d=>d<=1800);
+      if(short.length) pool=short;
+    }
+    dist=pick(pool);
   }
   /* 年齡／性別限定：重賞表優先，其次由呼叫方指定（每週限定賽） */
   const _ac=AGE_COND[name]||{};
@@ -1529,7 +1598,9 @@ function mkRace(gid,used,cond,force){
     size:size,
     gid:gid, grade:g.short, name:name, surface:surface, dist:dist, course:course,
     ageCond:ageCond, sexCond:sexCond,
-    y:S.y, w:S.w, prize:g.prize, fee:g.fee, stake:!!stake,
+    y:S.y, w:S.w, prize:Math.round(g.prize*(stake&&stake.intl?1.35:1)),
+    fee:Math.round(g.fee*(stake&&stake.intl?2.5:1)), stake:!!stake,
+    intl:(stake&&stake.intl)||null,
     npcs:npcs, entries:[], bets:[], done:false, result:null, payout:null, runners:null
   };
   dedupeJockeys(_race);
@@ -1555,7 +1626,10 @@ function genWeeklyRaces(){
   (function(){
     const gid=pick(['c1','c2','op','c3']);
     const r=mkRace(gid,used,{age:3});
-    r.name='3歳'+gradeById(gid).short+'クラス（'+r.course+'）';
+    const seqKey=S.y+'|'+gid+'|'+r.course;
+    S.classSeq=S.classSeq||{};
+    S.classSeq[seqKey]=(S.classSeq[seqKey]||0)+1;
+    r.name='3歳'+gradeById(gid).short+'クラス（'+r.course+'・第'+S.classSeq[seqKey]+'戦）';
     list.push(r);
   })();
 
@@ -1736,8 +1810,14 @@ function laneAt(info,f){
 /* ============ §8-4 賽事模擬 ============ */
 function simulate(race,runners){
   const dist=race.dist, segs=24;
+  const cc=courseOf(race);
+  const stBias=clamp(((cc.st||400)-400)/400,-0.35,0.6);   /* 直線越長，後上越有利 */
   const info=runners.map(r=>{
-    const perf=runnerPerf(r,race);
+    let perf=runnerPerf(r,race);
+    if(r.tactic==='closer') perf+=stBias*2.2;
+    else if(r.tactic==='mid') perf+=stBias*0.9;
+    else if(r.tactic==='escape') perf-=stBias*1.6;
+    else perf-=stBias*0.6;
     const pace=PACE[r.tactic]||PACE.mid;
     const need=dist/1000;
     const stScore=r.st.st*0.55+r.st.gu*0.2+r.st.co*0.25;
@@ -1893,7 +1973,7 @@ function awardPrizes(race){
       if(h.rank<8) h.rank++;
     }else if(pos===1){ h.seconds++; S.stats.seconds++; }
     else if(pos===2){ h.thirds++; S.stats.thirds++; }
-    h.fatigue = h.magic ? 0 : clamp(h.fatigue+ri(18,30),0,100);
+    h.fatigue = h.magic ? 0 : clamp(h.fatigue+ri(18,30)+(race.intl?ri(8,14):0),0,100);
     h.cond = h.magic ? 100 : clamp(h.cond-ri(6,14),0,100);
     h.bred=true;
     h.history.push({y:race.y,w:race.w,name:race.name,zhName:h.zh||h.name,grade:race.grade,gid:race.gid,pos:pos+1,dist:race.dist,surface:race.surface,prize:prize,time:res.tmap[idx].total,
@@ -2492,7 +2572,7 @@ function racesHTML(){
         <div class="sp"></div>
         <span class="sub">${SURF_NAME[r.surface]} ${r.dist}m</span>
       </div>
-      ${raceCondTag(r)?`<div class="row" style="margin-top:4px">${raceCondTag(r)}</div>`:''}
+      ${(raceCondTag(r)||r.intl)?`<div class="row wrap" style="margin-top:4px;gap:4px">${r.intl?`<span class="tag gold">🌏 遠征 ${r.intl}</span>`:''}${raceCondTag(r)}</div>`:''}
       <div class="row" style="margin-top:5px">
         <span class="sub">1着 ${yen(Math.round(r.prize*0.55))}｜報名費 ${yen(r.fee)}</span>
         <div class="sp"></div>
@@ -2522,11 +2602,11 @@ function raceDetailHTML(r){
   const g=gradeById(r.gid);
   let h=`<div class="row" style="margin-bottom:8px">
     <button class="sm ghost" onclick="backRaceList()">← 返回</button><div class="sp"></div>
-    <span class="sub">${r.y}年 ${monthOfWeek(r.w)}月｜${r.course} ${courseOf(r).label}<br>${SURF_NAME[r.surface]} ${r.dist}m（一圈 ${courseOf(r).lap}m）</span></div>`;
+    <span class="sub">${r.y}年 ${monthOfWeek(r.w)}月｜${r.course} ${courseOf(r).label}<br>${SURF_NAME[r.surface]} ${r.dist}m（一圈 ${courseOf(r).lap}m・直線 ${courseOf(r).st}m）</span></div>`;
   h+=`<div class="card hl">
     <div class="row"><span class="badge b-${gradeBadge(r.gid)}">${r.grade}</span>
       <div class="nm">${r.name}</div></div>
-    <div class="row wrap" style="margin-top:4px;gap:4px">${raceCondTag(r)}<span class="tag">${SURF_NAME[r.surface]} ${r.dist}m</span></div>
+    <div class="row wrap" style="margin-top:4px;gap:4px">${r.intl?`<span class="tag gold">🌏 遠征 ${r.intl}</span>`:''}${raceCondTag(r)}<span class="tag">${SURF_NAME[r.surface]} ${r.dist}m</span><span class="tag">直線 ${courseOf(r).st}m</span><span class="tag">${courseOf(r).shape||''}</span></div>
     <div class="row" style="margin-top:5px"><span class="sub">1着 ${yen(Math.round(r.prize*0.55))}｜報名費 ${yen(r.fee)}｜${g.desc}</span></div>
     <div class="row" style="margin-top:4px"><span class="sub mono" style="font-size:10.5px">コースレコード ${fmtTime((courseRecord(r)||{t:recordTime(r.course,r.dist,r.surface)}).t)}${courseRecord(r)?'（'+courseRecord(r).y+' '+courseRecord(r).horse+'）':''}　基準速度 ${baseSpeed(r.dist).toFixed(2)} m/s</span></div>
   </div>`;
@@ -2707,6 +2787,10 @@ function enterBlock(h,r){
   if(r.ageCond&&h.age!==r.ageCond) return `本場 ${r.ageCond} 歲限定（你的馬 ${h.age} 歲）`;
   if(r.sexCond&&h.sex!==r.sexCond) return `牝馬限定（你的馬為 ${h.sex}）`;
   if(!classOk(h,g.id)) return `級別 ${classLabel(h)}；本場 ${g.short}${(g.id==='g1'||g.id==='g2')?'（需 2 勝以上）':(g.id==='op'||g.id==='g3')?'（需 1 勝以上）':''}`;
+  if(r.intl){
+    if(h.wins<2) return `海外重賞需 2 勝以上（現 ${h.wins} 勝）`;
+    if(h.fatigue>=60) return `海外遠征需疲勞 <60（現 ${Math.round(h.fatigue)}，先休養）`;
+  }
   if(r.entries.some(e=>e.hid===h.id)) return '已報名本場';
   if(r.entries.length>=16) return '本場已滿 16 匹';
   return '';
@@ -3183,16 +3267,24 @@ function doNextWeek(saveFirst){
 /* ============ §10 賽馬動畫（側視實況 ＋ 俯視路線圖） ============ */
 /* ---- 10-1 賽馬場資料：方向（右回り／左回り）、一圈長度、色調 ---- */
 const COURSES={
-  '東京':{dir:-1,label:'左回り',lap:2083,grass:'#1f7a45',sky:['#0b1f33','#16402c'],stand:'#12251c',hill:'#0d2a22'},
-  '中山':{dir: 1,label:'右回り',lap:1800,grass:'#1d7040',sky:['#0a1a2a','#123526'],stand:'#0f1f18',hill:'#0b241c'},
-  '阪神':{dir: 1,label:'右回り',lap:2083,grass:'#207a46',sky:['#0b2032','#163f2c'],stand:'#12251c',hill:'#0e2a20'},
-  '京都':{dir: 1,label:'右回り',lap:1897,grass:'#1e7543',sky:['#0c1e30','#173b2a'],stand:'#112219',hill:'#0c261d'},
-  '中京':{dir:-1,label:'左回り',lap:1700,grass:'#227c48',sky:['#0b2135','#17412e'],stand:'#13261d',hill:'#0e2b21'},
-  '新潟':{dir:-1,label:'左回り',lap:2223,grass:'#217a45',sky:['#0d2134','#18432f'],stand:'#14271e',hill:'#0f2c22'},
-  '福島':{dir: 1,label:'右回り',lap:1800,grass:'#1e7341',sky:['#0a1c2c','#153a28'],stand:'#11231a',hill:'#0c2519'},
-  '小倉':{dir: 1,label:'右回り',lap:1780,grass:'#1f7a46',sky:['#0c2030','#17402c'],stand:'#13251c',hill:'#0e2a1f'},
-  '札幌':{dir: 1,label:'右回り',lap:1650,grass:'#237f49',sky:['#0e2438','#1a4633'],stand:'#152820',hill:'#102d23'},
-  '函館':{dir: 1,label:'右回り',lap:1650,grass:'#227b46',sky:['#0d2234','#184330'],stand:'#14271e',hill:'#0f2b21'}
+  /* 日本 */
+  '東京':{dir:-1,label:'左回り',lap:2083,st:525,shape:'大回り・長直線',grass:'#1f7a45',sky:['#0b1f33','#16402c'],stand:'#12251c',hill:'#0d2a22'},
+  '中山':{dir: 1,label:'右回り',lap:1800,st:310,shape:'小回り・短直線',grass:'#1d7040',sky:['#0a1a2a','#123526'],stand:'#0f1f18',hill:'#0b241c'},
+  '阪神':{dir: 1,label:'右回り',lap:2083,st:400,shape:'内外回り・中直線',grass:'#207a46',sky:['#0b2032','#163f2c'],stand:'#12251c',hill:'#0e2a20'},
+  '京都':{dir: 1,label:'右回り',lap:1897,st:404,shape:'平坦・中直線',grass:'#1e7543',sky:['#0c1e30','#173b2a'],stand:'#112219',hill:'#0c261d'},
+  '中京':{dir:-1,label:'左回り',lap:1700,st:412,shape:'小回り・中直線',grass:'#227c48',sky:['#0b2135','#17412e'],stand:'#13261d',hill:'#0e2b21'},
+  '新潟':{dir:-1,label:'左回り',lap:2223,st:659,shape:'外回り・最長直線',grass:'#217a45',sky:['#0d2134','#18432f'],stand:'#14271e',hill:'#0f2c22'},
+  '福島':{dir: 1,label:'右回り',lap:1800,st:292,shape:'小回り・短直線',grass:'#1e7341',sky:['#0a1c2c','#153a28'],stand:'#11231a',hill:'#0c2519'},
+  '小倉':{dir: 1,label:'右回り',lap:1780,st:293,shape:'小回り・短直線',grass:'#1f7a46',sky:['#0c2030','#17402c'],stand:'#13251c',hill:'#0e2a1f'},
+  '札幌':{dir: 1,label:'右回り',lap:1650,st:266,shape:'洋芝・最短直線',grass:'#237f49',sky:['#0e2438','#1a4633'],stand:'#152820',hill:'#102d23'},
+  '函館':{dir: 1,label:'右回り',lap:1650,st:262,shape:'洋芝・最短直線',grass:'#227b46',sky:['#0d2234','#184330'],stand:'#14271e',hill:'#0f2b21'},
+  /* 海外（遠征） */
+  '沙田':{dir: 1,label:'右回り',lap:1900,st:430,shape:'平坦・寬闊大直線',country:'香港',grass:'#1c7d4a',sky:['#0a1f38','#173f34'],stand:'#132a20',hill:'#0f2d24'},
+  '跑馬地':{dir: 1,label:'右回り',lap:1400,st:350,shape:'極小回り・窄直線',country:'香港',grass:'#1b7a47',sky:['#0b1d31','#153a2c'],stand:'#122419',hill:'#0d281e'},
+  '利雅得':{dir: 1,label:'右回り',lap:2000,st:400,shape:'沙地・乾燥快跑道',country:'沙地阿拉伯',grass:'#7a6136',sky:['#2a1e10','#4a3a1e'],stand:'#2a2318',hill:'#3a2f1c'},
+  '美丹':{dir: 1,label:'左回り',lap:2000,st:450,shape:'泥地・長直線',country:'杜拜',grass:'#1a6f52',sky:['#221a34','#3a2c50'],stand:'#251c30',hill:'#2e2440'},
+  '雅士谷':{dir: 1,label:'右回り',lap:2400,st:500,shape:'上坡・長直線',country:'英國',grass:'#24794a',sky:['#131c2a','#27402e'],stand:'#1a2620',hill:'#16251c'},
+  '隆尚':{dir: 1,label:'右回り',lap:2400,st:530,shape:'起伏・超長直線',country:'法國',grass:'#227a4b',sky:['#101f33','#22452f'],stand:'#16251e',hill:'#122a1f'}
 };
 function courseOf(race){ return COURSES[race&&race.course]||COURSES['東京']; }
 
@@ -3204,23 +3296,34 @@ function wakuText(i){ return [0,4,8,10,11,13,14,15].indexOf(i%16)>=0?'#1b1b1b':'
 /* ---- 10-3 俯視路線：圈內位置 → 馬場幾何 ---- */
 /* 標準化體育場形（stadium）：下直線 → 右彎 → 上直線 → 左彎 */
 const GEO_S1=0.1733, GEO_A=0.3267;
+/* 依馬場直線長度換算：直線佔全圈比例 s1，彎道比例 a */
+let GEO={s1:GEO_S1,a:GEO_A};
+function setGeo(race){
+  const c=courseOf(race);
+  const L=c.lap||2000, st=c.st||400;
+  const s1=clamp(st/L,0.09,0.30);
+  GEO.s1=s1; GEO.a=(1-2*s1)/2;
+  return GEO;
+}
 function geoPos(g){
+  const S1=GEO.s1, A=GEO.a;
   g=((g%1)+1)%1;
-  if(g<GEO_S1) return {x:0.25+0.5*(g/GEO_S1), y:0.85};
-  if(g<GEO_S1+GEO_A){
-    const t=(g-GEO_S1)/GEO_A, a=Math.PI/2-t*Math.PI;
+  if(g<S1) return {x:0.25+0.5*(g/S1), y:0.85};
+  if(g<S1+A){
+    const t=(g-S1)/A, a=Math.PI/2-t*Math.PI;
     return {x:0.75+0.30*Math.cos(a), y:0.55+0.30*Math.sin(a)};
   }
-  if(g<GEO_S1+GEO_A+GEO_S1){
-    const t=(g-GEO_S1-GEO_A)/GEO_S1;
+  if(g<S1+A+S1){
+    const t=(g-S1-A)/S1;
     return {x:0.75-0.5*t, y:0.25};
   }
-  const t=(g-GEO_S1-GEO_A-GEO_S1)/GEO_A, a=-Math.PI/2-t*Math.PI;
+  const t=(g-S1-A-S1)/A, a=-Math.PI/2-t*Math.PI;
   return {x:0.25+0.30*Math.cos(a), y:0.55+0.30*Math.sin(a)};
 }
 function onCorner(g){
+  const S1=GEO.s1, A=GEO.a;
   g=((g%1)+1)%1;
-  return !(g<GEO_S1 || (g>GEO_S1+GEO_A && g<GEO_S1+GEO_A+GEO_S1));
+  return !(g<S1 || (g>S1+A && g<S1+A+S1));
 }
 /** 賽事進度 f（0..1）→ 圈內行進位置 t（0..1，終點為 0） */
 function travelAt(race,f){
@@ -3563,6 +3666,7 @@ function drawRace(){
   const ctx=ANIM.ctx, W=ANIM.W, H=ANIM.H, race=ANIM.race, res=ANIM.res;
   if(!ctx||!res||!race||!W) return;
   const c=courseOf(race);
+  setGeo(race);
   const silk=S.silk||{body:'#c0392b',acc:'#ffffff',pattern:'stripe'};
   const phase=clamp(ANIM.t/ANIM.dur,0,1);
   const raceT=phase*res.winnerTime;
@@ -3808,6 +3912,7 @@ function drawMap(){
   const ctx=ANIM.mctx, W=ANIM.MW, H=ANIM.MH, race=ANIM.race, res=ANIM.res;
   if(!ctx||!W) return;
   const c=courseOf(race);
+  setGeo(race);
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle='#071a10'; ctx.fillRect(0,0,W,H);
 
