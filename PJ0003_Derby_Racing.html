@@ -1047,14 +1047,14 @@ function applyTraining(h,rep){
     h.st[k]=clamp(h.st[k]+g,10,99);
     if(h.st[k]-before>=0.3) gains.push(ST_NAME[k]+'+'+r1(h.st[k]-before));
   });
-  h.fatigue=clamp(h.fatigue+t.fat,0,100);
-  h.cond=clamp(h.cond+t.cond,0,100);
+  h.fatigue = h.magic ? 0 : clamp(h.fatigue+t.fat,0,100);
+  h.cond = clamp(h.cond+t.cond,0,100);
   h.lastTrain=t.name;
   if(gains.length) rep.push(`${h.name}｜${t.name}：${gains.join('、')}`);
   // 疲勞過高 → 狀態下滑
   if(h.fatigue>75) h.cond=clamp(h.cond-4,0,100);
   // 受傷判定
-  const risk=injuryRisk(h,h.train);
+  const risk = h.magic ? 0 : injuryRisk(h,h.train);
   if(Math.random()<risk){
     rep.push(rollInjury(h));
   }
@@ -1095,6 +1095,7 @@ function nextWeek(){
   /* 1) 馬房：操練 / 療傷 */
   S.horses.forEach(h=>{
     if(h.loc!=='stable') return;
+    if(h.magic){ h.fatigue=0; h.cond=100; h.injury=null; return; }   // 神奇補針：恆定無疲勞、無傷患
     if(h.injury){ healTick(h,rep); return; }
     applyTraining(h,rep);
     // 每週自然回復少許疲勞
@@ -1804,15 +1805,16 @@ function awardPrizes(race){
       if(h.rank<8) h.rank++;
     }else if(pos===1){ h.seconds++; S.stats.seconds++; }
     else if(pos===2){ h.thirds++; S.stats.thirds++; }
-    h.fatigue=clamp(h.fatigue+ri(18,30),0,100);
-    h.cond=clamp(h.cond-ri(6,14),0,100);
+    h.fatigue = h.magic ? 0 : clamp(h.fatigue+ri(18,30),0,100);
+    h.cond = h.magic ? 100 : clamp(h.cond-ri(6,14),0,100);
     h.bred=true;
     h.history.push({y:race.y,w:race.w,name:race.name,zhName:h.zh||h.name,grade:race.grade,gid:race.gid,pos:pos+1,dist:race.dist,surface:race.surface,prize:prize,time:res.tmap[idx].total,
       cpos:(res.cpos&&res.cpos[idx])||null, tac:r.tactic});
-    if(h.history.length>80) h.history.shift();
+    if(h.history.length>500) h.history.shift();
+    if(h.magic) restoreMagic(h);
     // 賽中受傷
     const risk=0.028+(h.fatigue>70?0.03:0)+(h.age>8?0.02:0);
-    if(!h.injury&&Math.random()<risk){
+    if(!h.magic&&!h.injury&&Math.random()<risk){
       const msg=rollInjury(h);
       addNews(msg);
     }
@@ -1979,7 +1981,7 @@ function stableCard(h){
       ${horseFace(h,54)}
       <div style="flex:1;min-width:0">
       <div class="nm">${nm(h)}</div>
-      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span></div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span>${h.magic?'<span class="tag good">💉神針 102</span>':''}</div>
       </div>
       <span class="badge b-${classBadge(h)}">${classLabel(h)}</span>
     </div>
@@ -2005,10 +2007,37 @@ function stableCard(h){
       <button class="primary sm" onclick="gotoEnter('${h.id}')">出賽報名</button>
       <button class="sm" onclick="openHorse('${h.id}')">戰績</button>
       <button class="sm" onclick="openRename('${h.id}')">改名</button>
+      <button class="sm gold" onclick="magiNeedle('${h.id}')">💉神奇補針</button>
       <button class="sm ghost" onclick="openRanchMove('${h.id}')">移往牧場</button>
       <button class="sm red" onclick="sellHorse(horseById('${h.id}'))">出售</button>
     </div>
   </div>`;
+}
+/* ---- 神奇補針：全部能力直升 102、疲勞恆 0、出賽不受傷 ---- */
+function magiNeedle(hid){
+  const h=horseById(hid); if(!h) return;
+  if(h.magic){ toast(`${nm(h)} 已打過神奇補針`); return; }
+  if(!confirm(`為「${nm(h)}」注射神奇補針？\n\n・全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）立即升至 102\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力自動回復原本數值（疲勞仍保持 0）`)) return;
+  h.magicBase={st:Object.assign({},h.st),apt:Object.assign({},h.apt),w:S.absWeek};
+  ST_KEYS.forEach(k=>{ h.st[k]=102; });
+  Object.keys(h.apt).forEach(k=>{ h.apt[k]=102; });
+  h.fatigue=0; h.cond=100; h.injury=null; h.magic=true;
+  h.train='rest'; h.trainW=S.absWeek;
+  addNews(`【神蹟】${h.name} 接受了神奇補針，能力全面提升至 102，自此不知疲勞、不受傷患困擾。`);
+  toast(`${nm(h)}：全部能力 102，疲勞永久 0 💉`);
+  save(); renderAll();
+}
+/* 神奇補針藥力消退：能力回復原值，疲勞仍 0、不受傷患（每次出賽後觸發，可再次注射） */
+function restoreMagic(h){
+  if(!h.magic) return;
+  if(h.magicBase){
+    Object.keys(h.magicBase.st).forEach(k=>{ h.st[k]=h.magicBase.st[k]; });
+    Object.keys(h.magicBase.apt).forEach(k=>{ h.apt[k]=h.magicBase.apt[k]; });
+  }
+  h.magic=false; delete h.magicBase;
+  h.fatigue=0; h.cond=100; h.injury=null;
+  addNews(`【藥效消退】${h.name} 的神奇補針已過，能力回復原本數值（疲勞 0、無傷患）。`);
+  toast(`${nm(h)}：神針藥效已退，能力回復原值（可再注射）`);
 }
 function setTrain(hid,k){
   const h=horseById(hid); if(!h) return;
