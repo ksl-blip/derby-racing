@@ -1,0 +1,4162 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#0b2216">
+<title>Derby Racing ─ 日本賽馬育成</title>
+<style>
+:root{
+  --bg:#06110b; --panel:#12301f; --panel2:#0e2718; --line:#234f33; --line2:#2f6a44;
+  --txt:#e6f0e4; --dim:#8fb59a; --gold:#e3c069; --gold2:#b8912f;
+  --red:#e05a4f; --blue:#5aa9e0; --grass:#1f6b3a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{
+  background:#05100a;color:var(--txt);
+  font-family:"Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  font-size:13px;line-height:1.45;-webkit-font-smoothing:antialiased;overscroll-behavior-y:contain;
+}
+.hidden{display:none !important}
+#app{
+  position:relative;max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;
+  background:radial-gradient(130% 55% at 50% 0%,#12402a 0%,#0a2116 52%,#071510 100%);
+  padding-bottom:calc(62px + env(safe-area-inset-bottom));
+}
+/* ---------- 頂部資訊條 ---------- */
+#topbar{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:8px;
+  padding:calc(7px + env(safe-area-inset-top)) 10px 7px;
+  background:linear-gradient(#16452b,#0d2a19);border-bottom:2px solid #2c5a3a;
+  box-shadow:0 2px 0 #04100a,0 6px 18px rgba(0,0,0,.45);
+}
+#topbar .tb-date{font-size:11px;color:#bcd8c3;letter-spacing:1px;white-space:nowrap}
+#topbar .tb-date b{color:var(--gold);font-size:13px;letter-spacing:0}
+#topbar .tb-money{
+  flex:1;text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;
+  font-size:13px;color:#e9f4e4;text-shadow:0 1px 0 #000;white-space:nowrap;
+}
+#topbar .tb-money small{display:block;font-size:9px;color:#7ea88a;letter-spacing:1px}
+#btnNext{
+  padding:8px 11px;font-size:12px;font-weight:700;letter-spacing:1px;
+  background:linear-gradient(#8e6d20,#5d4612);border:1px solid #d0aa4e;border-bottom:3px solid #3c2c08;color:#ffeaa6;
+}
+#btnNext:active{transform:translateY(1px);border-bottom-width:1px}
+/* ---------- 主內容 ---------- */
+#view{flex:1;padding:10px 10px 4px;animation:fade .18s ease}
+@keyframes fade{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+.sec{display:flex;align-items:center;gap:6px;margin:14px 2px 8px;color:#a9c9b1;font-size:10px;letter-spacing:3px}
+.sec::before,.sec::after{content:"";height:1px;flex:1;background:linear-gradient(90deg,transparent,#3a7a52)}
+.sec::after{background:linear-gradient(270deg,transparent,#3a7a52)}
+.sec:first-child{margin-top:2px}
+/* ---------- 卡片 ---------- */
+.card{
+  position:relative;background:linear-gradient(#133323,#0e2718);border:1px solid var(--line2);
+  border-bottom:2px solid #08180e;padding:9px 10px;margin-bottom:9px;
+  box-shadow:inset 0 0 0 1px #09190f,0 3px 0 #04100a;
+}
+.card.hl{border-color:#b8963f;box-shadow:inset 0 0 0 1px #2a2010,0 0 14px rgba(200,168,80,.16),0 3px 0 #04100a}
+.card.dim{opacity:.62}
+.row{display:flex;align-items:center;gap:7px}
+.row.wrap{flex-wrap:wrap}
+.sp{flex:1}
+.nm{font-size:14px;font-weight:700;letter-spacing:.5px;color:#f2f8ee;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{font-weight:400;font-size:10px;color:#8fb59a;margin-left:5px;letter-spacing:0}
+.sub{font-size:10px;color:#89ad95;letter-spacing:.5px}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tag{display:inline-block;font-size:9px;padding:1px 5px;border:1px solid #356148;color:#9fc7ac;margin-right:3px;letter-spacing:1px}
+.tag.on{background:#1d4a2e;border-color:#57a06f;color:#c9f0d2}
+.tag.warn{border-color:#8a5a2a;color:#e0b070}
+.tag.bad{border-color:#8a3a34;color:#ef8a80}
+.tag.good{border-color:#3a7a4a;color:#9fe0ae}
+.tag.gold{border-color:#b8963f;color:#f0d68a;background:#2a2110}
+/* ---------- 等級徽章 ---------- */
+.badge{display:inline-block;padding:1px 6px;font-size:9px;font-weight:700;letter-spacing:1px;border:1px solid;line-height:1.5}
+.b-g1{color:#1b1300;background:linear-gradient(#f2d787,#c9a54a);border-color:#f5e2a5}
+.b-g2{color:#0d1a12;background:linear-gradient(#dfe9e2,#9fb4a6);border-color:#e8f2ea}
+.b-g3{color:#1c1006;background:linear-gradient(#e0b089,#b07a4f);border-color:#f0c9a4}
+.b-op{color:#e9d7ff;background:#3a2352;border-color:#7c5aa8}
+.b-c{color:#bfe6c9;background:#173a24;border-color:#3f7a54}
+.b-new{color:#a9d9ff;background:#122c3f;border-color:#3a6f92}
+/* ---------- 能力條 ---------- */
+.stat{display:flex;align-items:center;gap:6px;margin:3px 0;font-size:10px}
+.stat .lb{width:34px;color:#93b7a0;letter-spacing:1px}
+.stat .bar{flex:1;height:7px;background:#081c10;border:1px solid #1d4029;overflow:hidden}
+.stat .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f7d4b,#8ed07a);transition:width .25s}
+.stat .bar i.hi{background:linear-gradient(90deg,#a8801f,#f0d68a)}
+.stat .val{width:52px;text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;color:#e2efdd;font-size:10px}
+.stat .val em{font-style:normal;color:#7fa98b}
+/* ---------- 一般按鈕 / 尺寸 ---------- */
+button{
+  font-family:inherit;font-size:12px;color:var(--txt);letter-spacing:.5px;
+  background:linear-gradient(#1c4a2d,#123020);border:1px solid #37744c;border-bottom:2px solid #08180e;
+  padding:6px 10px;cursor:pointer;
+}
+button:active{transform:translateY(1px);border-bottom-width:1px}
+button.primary{background:linear-gradient(#2c7043,#1a4a2b);border-color:#54a06c;color:#f4f9f0;font-weight:700}
+button.gold{background:linear-gradient(#8a6a1e,#5c4512);border-color:#c9a54a;color:#ffe9a8;font-weight:700}
+button.red{background:linear-gradient(#7a2a26,#521a17);border-color:#b8544c}
+button.ghost{background:#0d2416;border-color:#28563a;color:#a8c9b2}
+button.sm{padding:4px 8px;font-size:11px}
+button.xs{padding:2px 6px;font-size:10px}
+button:disabled{opacity:.4;filter:grayscale(.7);pointer-events:none}
+.btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.btns>button{flex:1;min-width:64px}
+/* ---------- 表格 ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:11px}
+.tbl th,.tbl td{padding:4px 3px;border-bottom:1px solid #1c3f28;text-align:left}
+.tbl th{color:#86ab93;font-weight:400;font-size:9px;letter-spacing:1px;background:#0d2416}
+/* 走位圖 */
+.mchart{background:linear-gradient(180deg,#0f2a1c,#0a1e13);border:1px solid #2c5a3a;padding:5px 6px 3px}
+.mchart svg{display:block}
+.mlegend{display:flex;gap:10px;font-size:8.5px;color:#9fc7ac;padding:1px 2px 0}
+/* 騎師選擇列表 */
+.jlist{max-height:200px;overflow-y:auto;border:1px solid #2c5a3a;background:#0b1f13;margin-top:2px}
+.jitem{display:flex;align-items:center;gap:6px;padding:5px 7px;border-bottom:1px dotted #1e4229;font-size:11px;cursor:pointer}
+.jitem.own{background:linear-gradient(90deg,#2a2110,#0b1f13);border-left:2px solid #b8963f}
+.jitem input{accent-color:#c9a54a;flex:0 0 auto}
+.jitem .jn{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#dfe9e2}
+.jitem .jb{font-family:ui-monospace,monospace;color:#cfe4d5;width:24px;text-align:right}
+.jitem .js{width:22px;text-align:center;color:#9fc7ac}
+.jitem .jr{width:62px;text-align:right;color:#f0d68a;font-family:ui-monospace,monospace;font-size:10px}
+.tbl .cp{font-size:9px;color:#8fbfa0;letter-spacing:1px;margin-top:1px}
+.tbl td.num,.tbl th.num{text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace}
+.tbl tr.me td{background:rgba(200,168,80,.13);color:#ffe9a8}
+/* ---------- 導航 ---------- */
+#nav{
+  position:fixed;bottom:0;left:0;right:0;z-index:30;max-width:520px;margin:0 auto;display:grid;
+  grid-template-columns:repeat(5,1fr);background:linear-gradient(#0f2b1a,#08190f);
+  border-top:2px solid #2c5a3a;padding-bottom:env(safe-area-inset-bottom);
+}
+#nav button{
+  background:none;border:0;color:#7ea88a;padding:7px 0 8px;font-size:10px;letter-spacing:1px;
+  display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:0;
+}
+#nav button b{font-size:15px;font-weight:400;line-height:1.1;font-family:"Hiragino Mincho ProN",serif}
+#nav button.on{
+  color:#ffe9a8;background:linear-gradient(#1c4529,#0f2a19);
+  box-shadow:inset 0 2px 0 #d9b45b,inset 0 0 20px rgba(217,180,91,.15);
+}
+/* ---------- 彈窗 ---------- */
+.modal-wrap{position:fixed;inset:0;z-index:80;background:rgba(2,8,4,.78);display:flex;align-items:flex-end;justify-content:center;backdrop-filter:blur(2px)}
+.modal{
+  width:100%;max-width:520px;max-height:86dvh;display:flex;flex-direction:column;
+  background:linear-gradient(#133323,#0a1f14);border-top:2px solid #4d8a63;box-shadow:0 -10px 40px #000;
+  animation:up .2s ease;
+}
+@keyframes up{from{transform:translateY(40px);opacity:.5}to{transform:none;opacity:1}}
+.modal-head{display:flex;align-items:center;padding:9px 10px;border-bottom:1px solid #2c5a3a;background:#0f2b1a}
+.modal-head span{flex:1;font-size:13px;letter-spacing:1px;color:var(--gold)}
+.modal-head button{background:none;border:0;font-size:20px;line-height:1;color:#8fb59a;padding:0 6px}
+.modal-body{padding:10px;overflow:auto;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+/* ---------- 表單 ---------- */
+input[type=text],input[type=number],select{
+  width:100%;background:#081c10;border:1px solid #2c5a3a;color:#e6f0e4;
+  padding:8px;font-size:13px;font-family:inherit;border-radius:0;outline:none;
+}
+input:focus,select:focus{border-color:#c9a54a}
+.lbl{font-size:10px;color:#86ab93;letter-spacing:1px;margin:8px 0 4px}
+/* ---------- 賽事介面 ---------- */
+.race-wrap{position:fixed;inset:0;z-index:100;background:#04100a;display:flex;flex-direction:column}
+.race-top{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#0b2416;border-bottom:2px solid #2c5a3a}
+.race-top #raceTitle{flex:1;font-size:11px;color:#cfe4d5;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.race-top button{padding:4px 8px;font-size:11px}
+#cv{width:100%;display:block;background:#0d3620;touch-action:none}
+#cvMap{width:100%;display:block;background:#071a10;border-top:1px solid #1c3f28;border-bottom:1px solid #1c3f28}
+
+.live-rank{flex:1;overflow:auto;padding:6px 10px;background:#071a10}
+.lv{display:flex;gap:7px;align-items:center;padding:4px 6px;border-bottom:1px solid #17331f;font-size:11px}
+.lv b{width:16px;color:#8fb59a;font-family:ui-monospace,monospace}
+.lv .n{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv .j{font-size:9px;color:#6f9a80}
+.lv .pc{font-family:ui-monospace,monospace;color:#cfe4d5;width:38px;text-align:right}
+.lv .pm{font-family:ui-monospace,monospace;color:#8fb59a;width:38px;text-align:right;font-size:10px}
+.lv.me{background:rgba(200,168,80,.14)}
+.lv.me .n{color:#ffe9a8}
+.race-hud{display:flex;gap:8px;padding:5px 10px;background:#082013;border-bottom:1px solid #1c3f28;font-size:11px}
+.race-hud span{flex:1;font-family:ui-monospace,Menlo,Consolas,monospace;color:#bfe0c8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.race-hud span:last-child{text-align:right;color:#f0d68a}
+.race-result{flex:1;overflow:auto;padding:10px 10px calc(16px + env(safe-area-inset-bottom))}
+.res-title{font-size:13px;letter-spacing:2px;color:var(--gold);margin:4px 0 8px;text-align:center}
+.res-me{background:linear-gradient(#2a4a1c,#1b3312);border:1px solid #6a9a3f;padding:7px 9px;margin-bottom:8px;font-size:12px}
+.pay-row{display:flex;justify-content:space-between;padding:5px 6px;border-bottom:1px dashed #27523a;font-size:11px}
+.pay-row b{color:#ffe9a8;font-family:ui-monospace,monospace}
+.pay-row.win b{color:#8fe08a}
+.pay-row.lose{color:#9a7a78}
+/* ---------- 賽馬清單列 ---------- */
+.run{display:grid;grid-template-columns:22px 1fr 34px 46px;gap:5px;align-items:center;padding:5px 3px;border-bottom:1px solid #1a3c26;font-size:11px}
+.run .waku{width:20px;height:18px;line-height:16px;text-align:center;font-family:ui-monospace,monospace;font-size:10px;border:1px solid #2a5a3c;background:#0d2416}
+.run .rn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.run .rj{font-size:9px;color:#7fa98b}
+.run .ro{text-align:right;font-family:ui-monospace,monospace;color:#ffe9a8}
+.run.sel{background:rgba(200,168,80,.15)}
+.run.me .rn{color:#ffe9a8}
+/* 賽前狀態（調子） */
+.cdbox{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.cdbox b{font-size:13px;font-weight:700}
+.cdbox i{font-style:normal;font-size:7.5px;color:#7fa98b;letter-spacing:0}
+.c-s{color:#8fe08a}.c-a{color:#cfe4d5}.c-b{color:#e0c060}.c-c{color:#e08a80}
+/* ---------- 提示 ---------- */
+.toast{
+  position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom));transform:translateX(-50%);
+  z-index:200;background:#1d4a2e;border:1px solid #6fbb88;color:#eafff0;padding:8px 14px;
+  font-size:12px;box-shadow:0 6px 20px #000;animation:tin .2s;max-width:86%;text-align:center;
+}
+@keyframes tin{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.empty{text-align:center;color:#5f8a70;font-size:11px;padding:22px 10px;letter-spacing:1px}
+.blklist{display:flex;flex-direction:column;gap:3px;margin:4px 0 8px}
+.blkrow{display:flex;justify-content:space-between;gap:8px;font-size:10px;padding:4px 7px;
+  background:rgba(255,255,255,.04);border-left:2px solid #7a3a3a;border-radius:3px;color:#a7c3b2}
+.blkrow .bw{color:#d98c8c;text-align:right;flex:0 0 auto;max-width:62%;line-height:1.3}
+/* 副練建議面板 */
+.ai{margin-top:6px;background:rgba(120,180,140,.07);border:1px solid #2c4a37;
+  border-left:3px solid #c9a44a;border-radius:4px;padding:6px 8px}
+.ait{font-size:9.5px;color:#e0c070;letter-spacing:2px;margin-bottom:4px}
+.air{font-size:10.5px;line-height:1.5;color:#c8dcc9;position:relative;padding-right:64px;margin-bottom:5px}
+.air:last-child{margin-bottom:0}
+.air b{color:#f0d68a;font-weight:600;margin-right:3px}
+.why{color:#8fae9a;font-size:9.5px}
+.ag{color:#e0b050;margin-left:4px;font-size:9.5px}
+.air .xs{position:absolute;right:0;top:0}
+.hr{height:1px;background:linear-gradient(90deg,transparent,#2c5a3a,transparent);margin:9px 0}
+.kv{display:flex;justify-content:space-between;font-size:11px;padding:3px 0;border-bottom:1px dotted #1e4229}
+.kv span:first-child{color:#8fb59a}
+.kv span:last-child{font-family:ui-monospace,monospace}
+.warnbox{background:#3a1f12;border:1px solid #8a5a2a;color:#f0c090;padding:7px 9px;font-size:11px;margin-bottom:8px}
+.goodbox{background:#123a22;border:1px solid #3f8a5c;color:#b8ecc6;padding:7px 9px;font-size:11px;margin-bottom:8px}
+
+/* ---------- 派彩面板 ---------- */
+.payout{background:#0a2013;border:1px solid #c9a54a;margin:10px 0}
+.payout .ph{background:linear-gradient(#3a3212,#221c08);color:#ffd75e;text-align:center;font-size:12px;letter-spacing:3px;padding:7px}
+.payout .pg{padding:5px 9px}
+.payout .pr{display:flex;justify-content:space-between;font-size:11px;padding:5px 0;border-bottom:1px dashed #23502f}
+.payout .pr b{font-family:ui-monospace,monospace;color:#ffe9a8}
+.payout .pr.hit b{color:#8fe08a}
+.payout .pr.miss{color:#8f7f7e}
+.payout .pf{display:flex;justify-content:space-between;font-size:12px;padding:7px 9px;background:#12301c;border-top:1px solid #2c5a3a}
+.payout .pf b{font-family:ui-monospace,monospace}
+.margin-banner{background:linear-gradient(#2c3c10,#1a2408);border:1px solid #8a7a2a;margin:0 0 9px;padding:8px;text-align:center}
+.margin-banner .mb-l{font-size:9px;letter-spacing:3px;color:#a8b878}
+.margin-banner .mb-v{font-size:20px;color:#ffd75e;font-family:ui-monospace,monospace;letter-spacing:1px;margin:2px 0}
+.margin-banner .mb-s{font-size:10px;color:#b9c99a}
+.lv .cap{width:11px;height:11px;border-radius:50%;border:1px solid #000;flex:0 0 auto}
+/* ---------- 綵衣色板 ---------- */
+.sw{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.swb{width:30px;height:30px;border:2px solid #2c5a3a;border-radius:2px;padding:0}
+.swb.on{border-color:#ffd75e;box-shadow:0 0 0 2px rgba(255,215,94,.35)}
+.pt{padding:6px 9px;font-size:11px;background:#0d2416;border:1px solid #2c5a3a;color:#bfe0c8}
+.pt.on{border-color:#ffd75e;color:#ffe9a8;background:#1c3a22}
+.slotbtn{min-width:66px;font-family:ui-monospace,monospace;font-size:13px}
+
+/* ===== 紀錄時間 / 級際賽績 ===== */
+.recline{text-align:center;font-size:11px;letter-spacing:1px;color:#8fc7a3;margin:-4px 0 7px;font-family:"Courier New",monospace}
+.recnew{text-align:center;font-size:11.5px;font-weight:800;color:#0c2016;background:linear-gradient(180deg,#ffe9a8,#e8c93a);border-radius:3px;padding:4px;margin:0 0 8px;letter-spacing:1px}
+.gres{display:flex;flex-wrap:wrap;gap:3px;justify-content:flex-end;max-width:72%}
+.gtag{font-size:9.5px;padding:1px 4px;border:1px solid #2c5a3a;border-radius:3px;background:#0d2418;color:#a8d5b6;font-family:"Courier New",monospace;letter-spacing:.5px}
+.gtag.g1{border-color:#e8c93a;color:#ffe9a8;background:#2a2408}
+.gtag.g2{border-color:#b8c8d8;color:#dce8f2}
+.gtag.g3{border-color:#c88a5a;color:#f0c9a8}
+/* ===== 頒獎儀式 ===== */
+#ceremony{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 40%,rgba(10,40,24,.9),rgba(2,8,5,.96));opacity:0;transition:opacity .25s}
+#ceremony.on{opacity:1}
+#cerConf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cer-card{position:relative;width:84%;max-width:330px;background:linear-gradient(180deg,#12331f,#08200f);
+  border:2px solid #e8c93a;border-radius:6px;padding:13px 14px 15px;text-align:center;
+  box-shadow:0 0 0 3px #08200f,0 12px 40px rgba(0,0,0,.75),inset 0 0 34px rgba(232,201,58,.12);
+  transform:translateY(16px) scale(.95);transition:transform .35s cubic-bezier(.2,1.4,.4,1);color:#d8f0e0}
+#ceremony.on .cer-card{transform:none}
+.cer-top{font-size:9.5px;letter-spacing:6px;color:#8fc7a3}
+.cer-ribbon{font-family:"Courier New",monospace;font-size:23px;font-weight:900;letter-spacing:5px;
+  background:linear-gradient(180deg,#fff6cf,#e8c93a 55%,#a8851a);-webkit-background-clip:text;background-clip:text;color:transparent;margin:1px 0 4px}
+.cer-badge{display:inline-block;font-size:11px;font-weight:800;padding:2px 12px;border-radius:2px;border:1px solid;letter-spacing:2px}
+.cer-cupbox{margin:3px auto 0;width:68px}
+.cer-cup{width:68px;height:68px;display:block;filter:drop-shadow(0 4px 10px rgba(232,201,58,.35))}
+.cer-race{font-size:12px;color:#a8d5b6;letter-spacing:1px}
+.cer-horse{font-size:22px;font-weight:800;color:#fff;letter-spacing:1px;margin:2px 0 3px;text-shadow:0 0 12px rgba(232,201,58,.55)}
+.cer-sub{font-size:10.5px;color:#8fc7a3;line-height:1.5}
+.cer-time{font-family:"Courier New",monospace;font-size:20px;color:#ffe9a8;margin:5px 0 2px}
+.cer-rec{font-size:10.5px;color:#0c2016;background:linear-gradient(180deg,#ffe9a8,#e8c93a);border-radius:2px;padding:2px;margin:3px auto;width:72%;font-weight:800;letter-spacing:1px}
+.cer-prize{font-size:12px;color:#8fe08a;margin:4px 0 9px}
+.cer-card .primary{width:100%}
+.cer-photo{display:inline-flex;flex-direction:column;align-items:center;gap:2px;margin:6px auto 3px;
+  padding:5px 9px 4px;background:linear-gradient(180deg,#1b4529,#0c2415);border:1px solid #b8963f;
+  box-shadow:inset 0 0 0 1px #0a1a10,0 3px 10px rgba(0,0,0,.5)}
+.cer-cap{font-size:9px;letter-spacing:2px;color:#f0d68a}
+/* ---------- 馬匹卡通頭像 ---------- */
+.face{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;overflow:hidden;
+  background:radial-gradient(circle at 50% 32%,#254d33,#0b1d11 74%);
+  border:1px solid #3d7050;box-shadow:inset 0 0 0 1px #07160d;border-radius:50%}
+.face svg{display:block;width:100%;height:100%}
+.face.big{border-radius:6px;border-color:#b8963f;background:radial-gradient(circle at 50% 30%,#2d5a3c,#0a1a10 72%)}
+/* 頭馬寫真（級際賽賽果） */
+.winphoto{display:flex;align-items:center;gap:10px;margin:2px 0 9px;padding:7px 9px;
+  background:linear-gradient(90deg,#1a4227,#0c2415 72%);border:1px solid #b8963f;
+  box-shadow:inset 0 0 0 1px #0a1a10}
+.wp-h{font-size:8.5px;letter-spacing:4px;color:#8fc7a3}
+.wp-n{font-size:15px;font-weight:800;color:#ffe9a8;letter-spacing:1px;margin:1px 0}
+.wp-c{font-size:10px;color:#a8d5b6;letter-spacing:1px}
+
+#topbar .tb-lang{font-size:10px;padding:4px 7px;min-width:0;background:#123a24;border:1px solid #2c5a3a;
+  color:#cfe4d5;border-radius:3px;letter-spacing:1px;margin-right:2px}
+#topbar .tb-lang:active{background:#1d5133}
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="tb-date" id="tbDate">--</div>
+    <div class="tb-money" id="tbMoney">¥0<small>資金</small></div>
+    <button id="btnSfx" class="tb-lang" onclick="toggleSfx()" title="音效開關">🔊</button>
+    <button id="btnLang" class="tb-lang" onclick="toggleLang()">日</button>
+    <button id="btnNext">下一週 ▸</button>
+  </header>
+  <main id="view"></main>
+  <nav id="nav">
+    <button data-tab="ranch"><b>牧</b>牧場</button>
+    <button data-tab="stable"><b>厩</b>馬房</button>
+    <button data-tab="races"><b>競</b>賽事</button>
+    <button data-tab="market"><b>市</b>市場</button>
+    <button data-tab="records"><b>録</b>紀錄</button>
+  </nav>
+</div>
+
+<!-- 通用彈窗 -->
+<div id="modalWrap" class="modal-wrap hidden">
+  <div class="modal">
+    <div class="modal-head"><span id="modalTitle">選單</span><button id="modalX">×</button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- 賽事播放 overlay -->
+<div id="raceWrap" class="race-wrap hidden">
+  <div class="race-top">
+    <span id="raceTitle"></span>
+    <button data-sp="1" class="spd on">1x</button>
+    <button data-sp="2" class="spd">2x</button>
+    <button id="btnSkip">跳過</button>
+  </div>
+  <canvas id="cv" width="800" height="420"></canvas>
+  <canvas id="cvMap" width="800" height="250"></canvas>
+  <div class="race-hud"><span id="hudDist">殘 0m</span><span id="hudGap">着差 —</span><span id="hudRank">--</span></div>
+  <div id="liveRank" class="live-rank"></div>
+  <div id="raceResult" class="race-result hidden"></div>
+</div>
+<script>
+/* =========================================================
+   PJ0003 Derby Racing — 復古日本賽馬育成遊戲
+   單檔 HTML / 原生 JS / Canvas / localStorage
+   ---------------------------------------------------------
+   架構：
+   §0 工具函式   §1 資料庫（名字、騎師、種牡馬、賽事名）
+   §2 馬匹工廠   §3 遊戲狀態與存檔
+   §4 成長・操練・疲勞・受傷   §5 週推進
+   §6 配種・遺傳   §7 市場   §8 賠率・賽事模擬・派彩
+   §9 介面渲染   §10 Canvas 賽馬動畫   §11 啟動
+   ========================================================= */
+'use strict';
+
+/* ============ §0 工具函式 ============ */
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ri=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+const pick=a=>a[(Math.random()*a.length)|0];
+const gauss=(m,s)=>{let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();
+  return (m||0)+Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)*(s===undefined?1:s);};
+const r1=v=>Math.round(v*10)/10;
+const r2=v=>Math.round(v*100)/100;
+const fmt=v=>Math.round(v).toLocaleString('en-US');
+const yen=v=>'¥'+fmt(v);
+const wan=v=>v>=100000000?(r2(v/100000000)+'億'):(Math.round(v/10000)+'萬');
+const letter=v=>v>=90?'S':v>=80?'A':v>=70?'B':v>=60?'C':v>=50?'D':v>=40?'E':v>=30?'F':'G';
+const ST_KEYS=['sp','st','po','gu','co'];
+const ST_NAME={sp:'速度',st:'耐力',po:'爆發',gu:'根性',co:'體質'};
+const STYLES=[['escape','逃'],['lead','先'],['mid','差'],['closer','追']];
+const STYLE_NAME={escape:'逃',lead:'先',mid:'差',closer:'追'};
+const DIST_NAME={short:'短途',mid:'中距離',long:'長途'};
+/* 跑法標籤（日文／香港用語） */
+const TACTIC_LABEL={escape:{jp:'逃',zh:'放頭'},lead:{jp:'先行',zh:'跟前'},mid:{jp:'差し',zh:'居中'},closer:{jp:'追込',zh:'後上'}};
+function tacticName(k){
+  const t=TACTIC_LABEL[k]||TACTIC_LABEL.mid;
+  return (typeof S!=='undefined'&&S&&S.lang==='zh')?t.zh:t.jp;
+}
+const SURF_NAME={turf:'草地',dirt:'泥地'};
+const RANK_NAME=['新馬','未勝利','1勝','2勝','3勝','OP','G3馬','G2馬','G1馬'];
+
+/* ============ §1 資料庫 ============ */
+/* ---- 馬名產生器（日本風：冠名＋尾綴） ---- */
+const PREFIX=['サクラ','メジロ','トウカイ','ナリタ','グラス','エル','マルゼン','テンポイント','オグリ','メイショウ',
+'キタサン','ディープ','オルフェ','ロード','ジャスタ','コントレイル','ドゥラ','イクイ','シンザン','ミホ',
+'カツラギ','スピード','ダンシング','ラッキー','ゴールド','シルバー','クリスタル','サンダー','ブレイヴ','ノーブル',
+'ビクトリー','セントラル','ハーバー','レインボー','スター','ムーン','サンライズ','アカツキ','ハルカゼ','ミナミノ'];
+const SUFFIX=['オー','ヒカリ','テイオー','エース','ボーイ','ダンディ','ロマン','スター','キング','プリンス',
+'ガール','レディ','クイーン','マリン','ブレイヴ','ハート','フラッシュ','ウィンド','サンダー','ミラクル',
+'シャイン','ノーブル','ビクトリー','ジョイ','スピリット','ホープ','アロー','ブレード','リバー','ヒル',
+'パレス','ダンサー','ソード','クロス','ベル','リリー','ルージュ','カプリス','トップ','ランナー'];
+
+/* ---- 中文（漢字）馬名 ---- */
+const ZH_PRE=['閃電','黃金','櫻花','北斗','流星','白銀','暴風','月光','太陽','青雲','紅蓮','紫電','翡翠','麒麟',
+'鳳凰','黑曜','天馬','雷鳴','霜降','千鳥','飛燕','碧海','銀河','蒼穹','烈焰','神風','荒鷲','夜叉','朝陽','雪原',
+'疾風','大空','春雷','秋月','瑞雲','龍膽'];
+const ZH_SUF=['帝','王','后','神駒','飛箭','疾風','傳奇','之星','霸主','勇士','騎士','公主','女王','奇蹟','榮光',
+'之翼','奔雷','絕影','號','丸','之魂','英豪','天皇','女神','疾走','旋風','之刃','之光'];
+function zhNameSet(){
+  const s={};
+  if(typeof S!=='undefined'&&S){
+    (S.horses||[]).forEach(h=>{ if(h.zh) s[h.zh]=1; });
+    if(S.market){ (S.market.horses||[]).forEach(h=>{ if(h.zh) s[h.zh]=1; }); (S.market.mares||[]).forEach(h=>{ if(h.zh) s[h.zh]=1; }); }
+  }
+  return s;
+}
+function genZhName(){
+  const used=zhNameSet();
+  for(let i=0;i<200;i++){ const n=pick(ZH_PRE)+pick(ZH_SUF); if(!used[n]) return n; }
+  return pick(ZH_PRE)+pick(ZH_SUF)+ri(2,9);
+}
+/** 依語言設定取顯示名（中日互換） */
+function nm(x){
+  if(!x) return '';
+  const zh=(typeof S!=='undefined'&&S&&S.lang==='zh');
+  return (zh&&x.zh)?x.zh:(x.name||'');
+}
+function toggleLang(){
+  S.lang=(S.lang==='zh'?'jp':'zh');
+  save(); renderAll();
+  toast(S.lang==='zh'?'馬名顯示：中文':'馬名顯示：日本語');
+}
+function genName(){
+  const used=nameSet();
+  for(let i=0;i<200;i++){
+    const n=pick(PREFIX)+pick(SUFFIX);
+    if(n.length<4||n.length>9) continue;
+    if(!used[n]) return n;
+  }
+  return pick(PREFIX)+pick(SUFFIX)+ri(2,9);
+}
+let idSeq=1;
+/** 產生唯一 id：優先使用存檔中的 nextId，確保讀檔後不重複 */
+function uid(){
+  if(typeof S!=='undefined'&&S&&S.nextId){ return 'h'+(S.nextId++); }
+  return 'h'+(idSeq++);
+}
+
+function nameSet(){
+  const s={};
+  if(typeof S!=='undefined'&&S&&S.horses) S.horses.forEach(h=>{s[h.name]=1;});
+  return s;
+}
+
+/* ---- 騎師名單：50 名現役騎師 + 1 名專屬見習騎師 ----
+   能力 ab（0–100）、擅長跑法 style、騎乘費 fee、減磅 allow（kg）、own=自家專屬 */
+const JK_SUR=['武','佐藤','田邊','藤原','松本','中村','小林','山田','石井','田中','鈴木','高橋','伊藤','渡辺','吉田',
+  '山本','加藤','木村','林','清水','森','池田','橋本','阿部','石川','前田','小川','岡田','長谷川','村上','近藤',
+  '石田','柴田','原田','宮本','福田','大野','三浦','西村','藤井','岡本','松田','中川','中野','小野','和田','竹内','金子','藤田','上田'];
+const JK_GIVEN=['隼人','竜二','光','大輔','隼','徹','大地','涼','健太','翔太','拓也','直樹','和也','雄大','康平',
+  '亮','剛','誠','修','浩二','健','隆','聡','学','進','實','豐','明','清','博'];
+const JK_TAIL=['直路判斷一流','出閘穩定','後上爆發力強','領放節奏出色','幹勁十足','失誤少','老練沉穩','體力充沛',
+  '膽識過人','步速掌握準確','終段衝刺凌厲','走位靈活','擅長內欄','換檔時機精準'];
+const JK_STYLES=['escape','lead','mid','closer'];
+const JOCKEYS=[
+  {id:'j1',name:'武 隼人',ab:93,style:'mid',fee:400000,note:'天才型。直路判斷一流，居中／後上皆宜。'},
+  {id:'j2',name:'佐藤 竜二',ab:89,style:'lead',fee:320000,note:'先行專家，出閘穩定。'},
+  {id:'j3',name:'田邊 光',ab:86,style:'closer',fee:260000,note:'後上爆發力強，慢步速時易被動。'},
+  {id:'j4',name:'藤原 光',ab:84,style:'escape',fee:240000,note:'領放派，前段節奏掌控出色。'},
+  {id:'j5',name:'松本 大輔',ab:80,style:'escape',fee:190000,note:'年輕領放騎師，幹勁十足。'},
+  {id:'j6',name:'中村 隼',ab:78,style:'mid',fee:160000,note:'全能型，失誤少。'},
+  {id:'j7',name:'小林 徹',ab:74,style:'lead',fee:120000,note:'經驗豐富的老將。'},
+  {id:'j8',name:'山田 大地',ab:70,style:'closer',fee:90000,note:'後上型，體力充沛。'},
+  {id:'j9',name:'石井 涼',ab:65,style:'escape',fee:60000,note:'地方出身，領放膽識不錯。'}
+];
+/* 其餘 41 名現役騎師（能力 88 → 46，能力愈高騎乘費愈貴），湊足 50 名 */
+(function(){
+  let seed=20260401>>>0;
+  const rnd=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
+  const used={};
+  JOCKEYS.forEach(j=>{ used[j.name]=1; });
+  for(let i=0;i<41;i++){
+    let name='';
+    for(let tries=0;tries<60;tries++){
+      const sur=JK_SUR[(i*3+tries)%JK_SUR.length];
+      const giv=JK_GIVEN[(i*7+tries*3)%JK_GIVEN.length];
+      name=sur+' '+giv;
+      if(!used[name]) break;
+    }
+    used[name]=1;
+    const ab=clamp(Math.round(88-i*0.98+(rnd()-0.5)*7),45,88);
+    const style=JK_STYLES[(i+2)%4];
+    const fee=Math.max(30000,Math.round(Math.pow(Math.max(6,ab-38),2)*120/10000)*10000);
+    JOCKEYS.push({id:'j'+(i+10),name:name,ab:ab,style:style,fee:fee,
+      note:JK_TAIL[(i*5)%JK_TAIL.length]+(ab<55?'，年輕見習級。':'。')});
+  }
+})();
+/* 專屬見習騎師：能力較低，但有 ▲3kg 減磅優勢（只在自家馬房服役） */
+const MY_APPRENTICE={id:'ja',name:'見習 祐介',ab:56,style:'lead',fee:20000,allow:3,own:true,
+  note:'自家專屬見習騎師，減磅 ▲3kg，幹勁十足但經驗尚淺。'};
+JOCKEYS.push(MY_APPRENTICE);
+/* NPC 只可使用一般騎師（專屬見習只替玩家策騎） */
+const NPC_JOCKEYS=JOCKEYS.filter(j=>!j.own);
+function jockeyById(id){return JOCKEYS.find(j=>j.id===id)||JOCKEYS[JOCKEYS.length-1];}
+/** 騎師顯示名（含減磅標記） */
+function jockeyLabel(j){ return j?(j.name+(j.allow?'（▲'+j.allow+'kg）':'')):''; }
+
+
+/* ---- 市場種牡馬（付費配種） ---- */
+function aptOf(turf,dirt,dist,style){
+  const a={turf:turf,dirt:dirt};
+  ['short','mid','long'].forEach(k=>a[k]=dist[k]);
+  ['escape','lead','mid','closer'].forEach(k=>a[k]=style[k]);
+  return a;
+}
+const SIRE_MARKET=[
+  {id:'s1',name:'ゴールドアロー',fee:30000000,st:{sp:96,st:88,po:93,gu:91,co:84},growth:'早熟',
+   apt:aptOf(96,58,{short:68,mid:93,long:90},{escape:60,lead:82,mid:88,closer:90}),
+   note:'傳說中的三冠馬。速度與爆發力兼備，草地中距離最強。'},
+  {id:'s2',name:'サンダーロード',fee:18000000,st:{sp:93,st:74,po:94,gu:86,co:80},growth:'早熟',
+   apt:aptOf(70,92,{short:94,mid:72,long:44},{escape:95,lead:80,mid:52,closer:40}),
+   note:'泥地短途王者。純速度取勝，適合泥地 1200–1600m。'},
+  {id:'s3',name:'キングオブホープ',fee:12000000,st:{sp:82,st:96,po:84,gu:92,co:90},growth:'普通',
+   apt:aptOf(94,62,{short:40,mid:80,long:96},{escape:40,lead:62,mid:80,closer:92}),
+   note:'長距離名門。耐力與根性極高，菊花賞型。'},
+  {id:'s4',name:'ミラージュピーク',fee:8000000,st:{sp:88,st:88,po:86,gu:80,co:86},growth:'晚成',
+   apt:aptOf(92,55,{short:52,mid:86,long:92},{escape:45,lead:70,mid:82,closer:88}),
+   note:'晚成之逸材。四歲後才真正開花，血統價值高。'},
+  {id:'s5',name:'ブルーリボン',fee:5000000,st:{sp:86,st:80,po:84,gu:78,co:76},growth:'普通',
+   apt:aptOf(90,48,{short:62,mid:90,long:70},{escape:50,lead:74,mid:92,closer:76}),
+   note:'草地中距離的萬能型，產駒平均表現穩定。'},
+  {id:'s6',name:'ハーバーライト',fee:3500000,st:{sp:88,st:66,po:82,gu:76,co:72},growth:'早熟',
+   apt:aptOf(84,60,{short:92,mid:62,long:38},{escape:88,lead:86,mid:50,closer:42}),
+   note:'短距離專家。天下武功唯快不破。'},
+  {id:'s7',name:'ノーブルダンサー',fee:2400000,st:{sp:80,st:80,po:78,gu:80,co:80},growth:'普通',
+   apt:aptOf(80,78,{short:58,mid:80,long:64},{escape:60,lead:70,mid:72,closer:70}),
+   note:'能力均衡、價格親民的實用型種馬。'},
+  {id:'s8',name:'グラスホッパー',fee:1600000,st:{sp:78,st:82,po:74,gu:72,co:84},growth:'普通',
+   apt:aptOf(58,88,{short:48,mid:80,long:82},{escape:52,lead:66,mid:80,closer:74}),
+   note:'泥地中長距離，體質好，適合培育耐戰型產駒。'},
+  {id:'s9',name:'タウンリーダー',fee:1000000,st:{sp:80,st:70,po:76,gu:76,co:66},growth:'早熟',
+   apt:aptOf(82,64,{short:86,mid:68,long:44},{escape:78,lead:80,mid:60,closer:50}),
+   note:'地方賽場的常勝將軍，早熟短途。'},
+  {id:'s10',name:'ポニーボーイ',fee:600000,st:{sp:72,st:68,po:70,gu:70,co:64},growth:'普通',
+   apt:aptOf(70,66,{short:72,mid:66,long:56},{escape:64,lead:66,mid:66,closer:62}),
+   note:'小本經營的好選擇，能力平庸但價格實惠。'},
+  {id:'s11',name:'ローカルヒーロー',fee:350000,st:{sp:66,st:64,po:66,gu:68,co:62},growth:'普通',
+   apt:aptOf(64,66,{short:64,mid:62,long:58},{escape:60,lead:62,mid:64,closer:62}),
+   note:'鄉郊賽場的英雄，適合新手入門。'},
+  {id:'s12',name:'ジャンボタロー',fee:180000,st:{sp:60,st:60,po:58,gu:62,co:70},growth:'晚成',
+   apt:aptOf(58,60,{short:50,mid:60,long:66},{escape:52,lead:56,mid:60,closer:64}),
+   note:'便宜到笑的老黃牛。體質尚可，用來試錯最合適。'}
+];
+
+/* ---- 賽事名稱資料庫 ---- */
+const G1_NAMES=['皐月賞','東京優駿','菊花賞','天皇賞（春）','天皇賞（秋）','ジャパンカップ','有馬記念','桜花賞',
+'オークス','安田記念','スプリンターズS','マイルCS','大阪杯','宝塚記念','ホープフルS','フェブラリーS',
+'NHKマイルC','秋華賞','エリザベス女王杯','チャンピオンズC'];
+const G2_NAMES=['弥生賞','青葉賞','京都新聞杯','セントライト記念','アルゼンチン共和国杯','日経賞','阪神大賞典',
+'中山記念','京都記念','札幌記念','スワンS','京王杯SC','東京新聞杯','目黒記念','スプリングS','毎日王冠'];
+const G3_NAMES=['きさらぎ賞','共同通信杯','若駒S','毎日杯','アーリントンC','ファルコンS','チューリップ賞',
+'フラワーC','京成杯','シンザン記念','小倉大賞典','七夕賞','新潟記念','富士S','キャピタルS','きんもくせいS'];
+/* ---- 真實重賞年曆（G1／G2／G3：月份・馬場・距離・場地與現實一致） ---- */
+const STAKES=[
+  /* G1 */
+  {g:'g1',name:'フェブラリーS',c:'東京',d:1600,s:'dirt',m:2},
+  {g:'g1',name:'高松宮記念',c:'中京',d:1200,s:'turf',m:3},
+  {g:'g1',name:'大阪杯',c:'阪神',d:2000,s:'turf',m:4},
+  {g:'g1',name:'桜花賞',c:'阪神',d:1600,s:'turf',m:4},
+  {g:'g1',name:'皐月賞',c:'中山',d:2000,s:'turf',m:4},
+  {g:'g1',name:'天皇賞（春）',c:'京都',d:3200,s:'turf',m:5},
+  {g:'g1',name:'NHKマイルC',c:'東京',d:1600,s:'turf',m:5},
+  {g:'g1',name:'オークス',c:'東京',d:2400,s:'turf',m:5},
+  {g:'g1',name:'日本ダービー',c:'東京',d:2400,s:'turf',m:6},
+  {g:'g1',name:'安田記念',c:'東京',d:1600,s:'turf',m:6},
+  {g:'g1',name:'宝塚記念',c:'阪神',d:2200,s:'turf',m:6},
+  {g:'g1',name:'スプリンターズS',c:'中山',d:1200,s:'turf',m:9},
+  {g:'g1',name:'秋華賞',c:'京都',d:2000,s:'turf',m:10},
+  {g:'g1',name:'菊花賞',c:'京都',d:3000,s:'turf',m:10},
+  {g:'g1',name:'天皇賞（秋）',c:'東京',d:2000,s:'turf',m:10},
+  {g:'g1',name:'エリザベス女王杯',c:'京都',d:2200,s:'turf',m:11},
+  {g:'g1',name:'マイルCS',c:'京都',d:1600,s:'turf',m:11},
+  {g:'g1',name:'ジャパンカップ',c:'東京',d:2400,s:'turf',m:11},
+  {g:'g1',name:'チャンピオンズC',c:'中京',d:1800,s:'dirt',m:12},
+  {g:'g1',name:'阪神ジュベナイルF',c:'阪神',d:1600,s:'turf',m:12},
+  {g:'g1',name:'朝日杯フューチュリティS',c:'阪神',d:1600,s:'turf',m:12},
+  {g:'g1',name:'有馬記念',c:'中山',d:2500,s:'turf',m:12},
+  {g:'g1',name:'ホープフルS',c:'中山',d:2000,s:'turf',m:12},
+  /* G2 */
+  {g:'g2',name:'アメリカJCC',c:'中山',d:2200,s:'turf',m:1},
+  {g:'g2',name:'京都記念',c:'京都',d:2200,s:'turf',m:2},
+  {g:'g2',name:'東京新聞杯',c:'東京',d:1600,s:'turf',m:2},
+  {g:'g2',name:'中山記念',c:'中山',d:1800,s:'turf',m:3},
+  {g:'g2',name:'弥生賞',c:'中山',d:2000,s:'turf',m:3},
+  {g:'g2',name:'スプリングS',c:'中山',d:1800,s:'turf',m:3},
+  {g:'g2',name:'阪神大賞典',c:'阪神',d:3000,s:'turf',m:3},
+  {g:'g2',name:'日経賞',c:'中山',d:2500,s:'turf',m:3},
+  {g:'g2',name:'青葉賞',c:'東京',d:2400,s:'turf',m:4},
+  {g:'g2',name:'京都新聞杯',c:'京都',d:2200,s:'turf',m:5},
+  {g:'g2',name:'目黒記念',c:'東京',d:2500,s:'turf',m:5},
+  {g:'g2',name:'京王杯スプリングC',c:'東京',d:1400,s:'turf',m:5},
+  {g:'g2',name:'札幌記念',c:'札幌',d:2000,s:'turf',m:8},
+  {g:'g2',name:'セントライト記念',c:'中山',d:2200,s:'turf',m:9},
+  {g:'g2',name:'神戸新聞杯',c:'阪神',d:2400,s:'turf',m:9},
+  {g:'g2',name:'毎日王冠',c:'東京',d:1800,s:'turf',m:10},
+  {g:'g2',name:'京都大賞典',c:'京都',d:2400,s:'turf',m:10},
+  {g:'g2',name:'スワンS',c:'京都',d:1400,s:'turf',m:10},
+  {g:'g2',name:'アルゼンチン共和国杯',c:'東京',d:2500,s:'turf',m:11},
+  {g:'g2',name:'阪神カップ',c:'阪神',d:1400,s:'turf',m:12},
+  /* G3 */
+  {g:'g3',name:'シンザン記念',c:'京都',d:1600,s:'turf',m:1},
+  {g:'g3',name:'京成杯',c:'中山',d:2000,s:'turf',m:1},
+  {g:'g3',name:'きさらぎ賞',c:'京都',d:1800,s:'turf',m:2},
+  {g:'g3',name:'共同通信杯',c:'東京',d:1800,s:'turf',m:2},
+  {g:'g3',name:'小倉大賞典',c:'小倉',d:1800,s:'turf',m:2},
+  {g:'g3',name:'チューリップ賞',c:'阪神',d:1600,s:'turf',m:3},
+  {g:'g3',name:'フラワーC',c:'中山',d:1800,s:'turf',m:3},
+  {g:'g3',name:'毎日杯',c:'阪神',d:1800,s:'turf',m:3},
+  {g:'g3',name:'アーリントンC',c:'阪神',d:1600,s:'turf',m:4},
+  {g:'g3',name:'函館記念',c:'函館',d:2000,s:'turf',m:7},
+  {g:'g3',name:'七夕賞',c:'福島',d:2000,s:'turf',m:7},
+  {g:'g3',name:'アイビスSD',c:'新潟',d:1000,s:'turf',m:7},
+  {g:'g3',name:'新潟記念',c:'新潟',d:2000,s:'turf',m:8},
+  {g:'g3',name:'きんもくせいS',c:'中山',d:1200,s:'turf',m:10},
+  {g:'g3',name:'富士S',c:'東京',d:1600,s:'turf',m:10},
+  {g:'g3',name:'キャピタルS',c:'東京',d:1600,s:'turf',m:11}
+];
+/** 賽事年齡／性別限定（JRA 實際條件；未列出者＝3 歲以上自由）
+ *  age: 2／3（該歲限定）　sex:'牝'＝牝馬限定 */
+const AGE_COND={
+  /* 2 歲 G1 */
+  '阪神ジュベナイルF':{age:2,sex:'牝'}, '朝日杯フューチュリティS':{age:2}, 'ホープフルS':{age:2},
+  /* 3 歲經典五關＋3 歲限定 G1 */
+  '桜花賞':{age:3,sex:'牝'}, '皐月賞':{age:3}, 'NHKマイルC':{age:3},
+  'オークス':{age:3,sex:'牝'}, '日本ダービー':{age:3}, '秋華賞':{age:3,sex:'牝'}, '菊花賞':{age:3},
+  /* 3 歲 G2 前哨／トライアル */
+  '弥生賞':{age:3}, 'スプリングS':{age:3}, '青葉賞':{age:3}, '京都新聞杯':{age:3},
+  'セントライト記念':{age:3}, '神戸新聞杯':{age:3},
+  /* 3 歲 G3 */
+  'シンザン記念':{age:3}, '京成杯':{age:3}, 'きさらぎ賞':{age:3}, '共同通信杯':{age:3},
+  'チューリップ賞':{age:3,sex:'牝'}, 'フラワーC':{age:3}, '毎日杯':{age:3}, 'アーリントンC':{age:3},
+  /* 牝馬限定（3 歲以上） */
+  'エリザベス女王杯':{sex:'牝'}
+};
+/** 條件文字（給 UI 用） */
+function raceCondText(r){
+  const t=[];
+  if(r.ageCond) t.push(r.ageCond+'歲限定');
+  if(r.sexCond) t.push('牝馬限定');
+  return t.join('・');
+}
+function raceCondTag(r){
+  const x=raceCondText(r);
+  return x?`<span class="tag gold">${x}</span>`:'';
+}
+/** 依級別＋當月抽出真實重賞（同一場不重複） */
+/** 年度重賞登録：每項重賞每年只辦一次（跨週累計）*/
+function stakeUsed(name){
+  if(!S.stakeLog||S.stakeLog.y!==S.y) S.stakeLog={y:S.y,names:[]};
+  return S.stakeLog.names.indexOf(name)>=0;
+}
+function stakeMarkUsed(name){
+  if(!S.stakeLog||S.stakeLog.y!==S.y) S.stakeLog={y:S.y,names:[]};
+  if(S.stakeLog.names.indexOf(name)<0) S.stakeLog.names.push(name);
+}
+function stakeFor(gid,used){
+  const mo=monthOfWeek(S.w);
+  let pool=STAKES.filter(x=>x.g===gid&&x.m===mo&&!used['S:'+x.name]&&!stakeUsed(x.name));
+  /* 該月重賞本年全部辦過／本週已排 → 不再借用真名，改用虛構賽名 */
+  if(!pool.length) return null;
+  return pick(pool);
+}
+
+const OP_NAMES=['洛陽S','白富士S','迎春S','端午S','霜月S','師走S','六社S','オクトーバーS','カシオペアS','ウェルカムS'];
+const TOWNS=['札幌','函館','福島','新潟','東京','中山','中京','京都','阪神','小倉'];
+/* 月度開催（JRA 實際賽期，每月 3 個馬場輪替） */
+const MEETS={1:['中山','京都','小倉'],2:['東京','京都','小倉'],3:['中山','阪神','中京'],
+  4:['中山','阪神','福島'],5:['東京','京都','新潟'],6:['東京','阪神','函館'],
+  7:['福島','中京','函館'],8:['新潟','小倉','札幌'],9:['中山','阪神','札幌'],
+  10:['東京','京都','新潟'],11:['東京','京都','福島'],12:['中山','阪神','中京']};
+function meetsOfMonth(mo){ return MEETS[mo]||TOWNS.slice(0,3); }
+/** 本週開催：在各馬場之間平均分配（每次挑目前場次最少的馬場） */
+function pickTown(used){
+  const pool=meetsOfMonth(monthOfWeek(S.w));
+  let min=1e9, cands=[];
+  pool.forEach(t=>{ const c=used['C:'+t]||0; if(c<min){min=c;cands=[t];} else if(c===min) cands.push(t); });
+  const t=pick(cands);
+  used['C:'+t]=(used['C:'+t]||0)+1;
+  return t;
+}
+const COND_WORD=['若葉','弥生','青葉','芙蓉','長良川','矢車','菖蒲','葵','白菊','紅葉','初春','春風','夏木立','秋陽','冬景色','朝霧','夕凪','星月','花水木','浜風'];
+
+/* ---- 賽事級別表（獎金為冠軍基準總賞金） ---- */
+const GRADES=[
+  {id:'new',   short:'新馬',  label:'新馬戦',   prize:7000000,  rmin:0,rmax:0, fee:100000, desc:'未曾出賽的馬匹出道戰'},
+  {id:'maiden',short:'未勝利',label:'未勝利戦', prize:5500000,  rmin:0,rmax:1, fee:100000, desc:'尚未取勝的馬匹'},
+  {id:'c1',    short:'1勝',  label:'1勝クラス', prize:11000000, rmin:1,rmax:2, fee:200000, desc:'500萬下條件賽'},
+  {id:'c2',    short:'2勝',  label:'2勝クラス', prize:16000000, rmin:2,rmax:3, fee:300000, desc:'900萬下條件賽'},
+  {id:'c3',    short:'3勝',  label:'3勝クラス', prize:25000000, rmin:3,rmax:4, fee:400000, desc:'1600萬下條件賽'},
+  {id:'op',    short:'OP',   label:'オープン',  prize:40000000, rmin:4,rmax:8, fee:600000, desc:'公開賽，格上挑戦可'},
+  {id:'g3',    short:'G3',   label:'G3',        prize:70000000, rmin:5,rmax:8, fee:1000000,desc:'三級賽，重賞入門'},
+  {id:'g2',    short:'G2',   label:'G2',        prize:120000000,rmin:6,rmax:8, fee:1500000,desc:'二級賽，G1前哨'},
+  {id:'g1',    short:'G1',   label:'G1',        prize:250000000,rmin:7,rmax:8, fee:3000000,desc:'一級賽，日本賽馬最高榮譽'}
+];
+const gradeById=id=>GRADES.find(g=>g.id===id)||GRADES[0];
+/* 名次獎金分配比例（1～5着） */
+const PRIZE_RATE=[0.55,0.22,0.13,0.07,0.03];
+
+/* ---- 時間模型：距離越長平均速度越慢（時間與距離成正比關係） ----
+   以日本 JRA 實際紀錄時間反推：v̄(d) = 28.48 − 1.478·ln(d)
+   1200m≈18.0m/s（1:06.7）　1600m≈17.6（1:31）　2400m≈17.0（2:22）　3200m≈16.6（3:13） */
+const SPEED_A=28.48, SPEED_B=1.478;
+function baseSpeed(dist){ return SPEED_A-SPEED_B*Math.log(dist); }
+const SURF_SLOW={turf:1.0,dirt:1.032};                       /* 泥地平均慢 3.2% */
+const COURSE_SLOW={'東京':0.996,'中山':1.008,'阪神':1.0,'京都':1.0,'中京':1.002,
+  '新潟':0.997,'福島':1.005,'小倉':1.006,'札幌':1.003,'函館':1.004};
+/** 該馬場・距離・場地的「紀錄時間」（＝頂級表現的基準） */
+function recordTime(course,dist,surface){
+  const cf=COURSE_SLOW[course]||1;
+  return dist/baseSpeed(dist)*(SURF_SLOW[surface]||1)*cf;
+}
+function recKey(r){ return r.course+'|'+r.dist+'|'+r.surface; }
+function courseRecord(r){
+  return (S.records&&S.records[recKey(r)])||null;
+}
+
+/* ---- 地名・馬場適性對照 ---- */
+const RACECOURSE={札幌:'札幌',函館:'函館',福島:'福島',新潟:'新潟',東京:'東京',中山:'中山',中京:'中京',京都:'京都',阪神:'阪神',小倉:'小倉'};
+
+/* ============ §2 馬匹工廠 ============ */
+function genStats(power,spread){
+  const st={}, bias={sp:5,st:0,po:3,gu:-2,co:-1};
+  ST_KEYS.forEach(k=>{ st[k]=clamp(Math.round(power+bias[k]+gauss(0,spread===undefined?9:spread)),12,99); });
+  return st;
+}
+function genApt(){
+  const surf=Math.random()<0.68?'turf':'dirt';
+  const dist=pick(['short','mid','long']);
+  const style=pick(['escape','lead','mid','closer']);
+  const a={};
+  a.turf = surf==='turf'? ri(62,96) : ri(18,58);
+  a.dirt = surf==='dirt'? ri(62,96) : ri(15,52);
+  ['short','mid','long'].forEach(k=>{ a[k]= k===dist? ri(68,95) : ri(20,64); });
+  ['escape','lead','mid','closer'].forEach(k=>{ a[k]= k===style? ri(70,95) : ri(18,62); });
+  return a;
+}
+function randomPed(){
+  return {
+    sire: pick(SIRE_MARKET).name,
+    dam: genName(),
+    sireSire: pick(SIRE_MARKET).name,
+    sireDam: genName(),
+    damSire: pick(SIRE_MARKET).name,
+    damDam: genName()
+  };
+}
+/* ============ §2-5 毛色・特徵・卡通頭像 ============ */
+/* 日本 JRA 主要毛色；w 為出現權重（鹿毛最多、白毛極少） */
+const COATS=[
+  {k:'鹿毛',   c:'#7a4a26', mane:'#241a12', w:30},
+  {k:'黒鹿毛', c:'#543321', mane:'#1a120b', w:18},
+  {k:'栗毛',   c:'#a96a3c', mane:'#8a5228', w:23},
+  {k:'栃栗毛', c:'#8c4f28', mane:'#6a3820', w:5},
+  {k:'青毛',   c:'#3a342d', mane:'#1b1815', w:9},
+  {k:'葦毛',   c:'#b9b3a6', mane:'#8c867a', w:7},
+  {k:'月毛',   c:'#d8b478', mane:'#f0e2c0', w:3},
+  {k:'河原毛', c:'#b08a58', mane:'#6a5232', w:3},
+  {k:'白毛',   c:'#efece2', mane:'#ded9cc', w:1}
+];
+const COAT_MAP={}; COATS.forEach(c=>{ COAT_MAP[c.k]=c; });
+/* 以字串產生穩定種子（舊存檔沒有毛色時，每次載入都得到同一毛色） */
+function hashStr(s){ let x=2166136261; s=String(s); for(let i=0;i<s.length;i++){ x^=s.charCodeAt(i); x=Math.imul(x,16777619); } return x>>>0; }
+function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function pickCoat(rnd){
+  const r=(rnd?rnd():Math.random())*100; let acc=0;
+  for(let i=0;i<COATS.length;i++){ acc+=COATS[i].w; if(r<acc) return COATS[i].k; }
+  return '鹿毛';
+}
+/* 臉部白斑、白目、鼻白、白脚 */
+function genMarks(rnd){
+  rnd=rnd||Math.random;
+  const b=rnd();
+  const blaze = b<0.40?'none' : b<0.64?'star' : b<0.88?'blaze' : 'long';
+  return { blaze:blaze, white:rnd()<0.13, snip:rnd()<0.22, socks:Math.floor(rnd()*4) };
+}
+function markText(h){
+  const m=(h&&h.marks)||{}; const t=[];
+  if(m.blaze==='star') t.push('額星');
+  else if(m.blaze==='blaze') t.push('流星');
+  else if(m.blaze==='long') t.push('大流星');
+  if(m.snip) t.push('鼻白');
+  if(m.white) t.push('白目');
+  if(m.socks>0) t.push('白脚×'+m.socks);
+  return t.length?t.join('・'):'無特徵';
+}
+/* 取得（必要時補上）毛色資料 */
+function coatOf(h){
+  if(!h) return COATS[0];
+  if(!h.coat||!h.marks){
+    const rnd=mulberry32(hashStr(h.id||h.name||'x'));
+    if(!h.coat) h.coat=pickCoat(rnd);
+    if(!h.marks) h.marks=genMarks(rnd);
+  }
+  return COAT_MAP[h.coat]||COATS[0];
+}
+/* 卡通馬頭像（側面，含毛色／鬃毛／白斑／白目），size 為像素邊長 */
+function faceSVG(h){
+  const ci=coatOf(h), m=h.marks||{}, body=ci.c, mane=ci.mane;
+  const HEAD='M 45 52 C 43 38 52 27 66 27 C 79 27 85 35 88 45 C 91 54 94 60 94 66 C 94 74 88 79 80 79 C 72 79 66 74 63 67 C 58 62 47 58 45 52 Z';
+  let bl='';
+  if(m.blaze==='star') bl='<ellipse cx="65" cy="31" rx="4.2" ry="3.0" fill="#f6f2e8" opacity=".95"/>';
+  else if(m.blaze==='blaze') bl='<path d="M 64 29 C 73 31 80 39 83 48 C 86 56 88 62 88 66 C 85 69 81 66 80 61 C 77 50 71 39 62 33 Z" fill="#f6f2e8" opacity=".95"/>';
+  else if(m.blaze==='long') bl='<path d="M 62 29 C 72 31 80 39 83 48 C 86 56 89 63 89 67 C 86 70 81 67 80 61 C 77 50 70 38 60 32 Z" fill="#f6f2e8" opacity=".95"/>';
+  if(m.snip) bl+='<ellipse cx="88" cy="65" rx="4.4" ry="3.0" fill="#f6f2e8" opacity=".95"/>';
+  const eyeRing=m.white?'<circle cx="72" cy="45" r="4.6" fill="#f2eee2" opacity=".6"/>':'';
+  return '<svg viewBox="16 2 84 96" preserveAspectRatio="xMidYMid meet">'
+    +'<path d="M6 100 C8 76 18 60 31 48 L58 57 C48 69 43 83 43 100 Z" fill="'+body+'"/>'
+    +'<path d="M6 100 C9 80 16 64 29 52 L36 55 C24 67 19 82 17 100 Z" fill="rgba(255,255,255,.08)"/>'
+    +'<path d="'+HEAD+'" fill="'+body+'" stroke="rgba(255,255,255,.16)" stroke-width="1.1"/>'
+    +'<path d="M 52 70 C 60 76 70 79 80 79 C 88 79 93 75 94 68 C 90 76 84 78 77 77 C 67 76 58 73 52 70 Z" fill="rgba(0,0,0,.14)"/>'
+    +'<path d="M 56 24 C 62 20 68 20 74 22 L 73 27 C 67 25 62 26 58 29 Z" fill="rgba(255,255,255,.10)"/>'
+    +'<path d="M 30 50 C 33 34 45 22 58 20 C 55 24 53 27 52 30 C 44 33 38 41 36 51 Z" fill="'+mane+'"/>'
+    +'<path d="M 33 49 C 36 36 46 27 57 24 C 54 28 52 31 51 33 C 44 37 39 44 38 51 Z" fill="rgba(255,255,255,.10)"/>'
+    +'<path d="M 52 31 C 53 19 57 9 62 7 C 68 11 71 20 69 29 Z" fill="'+body+'" stroke="rgba(255,255,255,.16)" stroke-width="1.1"/>'
+    +'<path d="M 56 28 C 57 20 59 12 62 9 C 65 14 66 21 65 28 Z" fill="rgba(0,0,0,.24)"/>'
+    +'<path d="M 58 14 C 60 11 61 10 62 9 C 63 11 64 14 64 17 Z" fill="rgba(255,255,255,.18)"/>'
+    +bl+eyeRing
+    +'<circle cx="72" cy="45" r="3.7" fill="#14100c"/><circle cx="73.4" cy="43.6" r="1.25" fill="#fff"/>'
+    +'<ellipse cx="89" cy="66" rx="2.6" ry="3.2" fill="#1a1410" opacity=".85"/>'
+    +'<path d="M 82 74 C 86 76 90 75 92 72" stroke="rgba(0,0,0,.36)" stroke-width="1.2" fill="none" stroke-linecap="round"/>'
+    +'</svg>';
+}
+function horseFace(h,size,extra){
+  return '<span class="face '+(extra||'')+'" style="width:'+size+'px;height:'+size+'px">'+faceSVG(h)+'</span>';
+}
+function coatTag(h){ return '<span class="tag gold">'+(h.coat||'鹿毛')+'</span>'; }
+
+/** 建立一匹馬；opt 可覆寫任何欄位 */
+function makeHorse(opt){
+  opt=opt||{};
+  const h={
+    id: uid(),
+    name: opt.name || genName(),
+    zh: opt.zh || genZhName(),
+    sex: opt.sex || (Math.random()<0.5?'牡':'牝'),
+    age: opt.age===undefined?3:opt.age,
+    rank: opt.rank||0,
+    st: opt.st || genStats(opt.power||55),
+    apt: opt.apt || genApt(),
+    growth: opt.growth || pick(['早熟','普通','普通','晚成']),
+    loc: opt.loc || 'stable',
+    fatigue: opt.fatigue||0,
+    cond: opt.cond===undefined?100:opt.cond,
+    injury: null,
+    bred: !!opt.bred,
+    starts:0, wins:0, seconds:0, thirds:0, prize:0,
+    grec:{},
+    train:'rest',
+    preg:null,
+    stud:!!opt.stud, studFee:opt.studFee||0,
+    ped: opt.ped || randomPed(),
+    pot: opt.pot||null,
+    history:[],
+    bornY: (typeof S!=='undefined'&&S)?S.y:2026,
+    bornW: (typeof S!=='undefined'&&S)?S.w:1,
+    memo: opt.memo||'',
+    coat: opt.coat || pickCoat(),
+    marks: opt.marks || genMarks()
+  };
+  return h;
+}
+function horseById(id){ return S.horses.find(h=>h.id===id)||null; }
+function stableHorses(){ return S.horses.filter(h=>h.loc==='stable'); }
+function ranchHorses(){ return S.horses.filter(h=>h.loc==='ranch'); }
+function maresAtRanch(){ return S.horses.filter(h=>h.loc==='ranch'&&h.sex==='牝'&&h.age>=3&&!h.preg); }
+function stallionsAtRanch(){ return S.horses.filter(h=>h.loc==='ranch'&&h.sex==='牡'&&h.stud); }
+function foalsAtRanch(){ return S.horses.filter(h=>h.loc==='ranch'&&h.age<2&&!h.preg); }
+function studMaresAtRanch(){ return S.horses.filter(h=>h.loc==='ranch'&&h.sex==='牝'); }
+
+/* ============ §3 遊戲狀態與存檔 ============ */
+const SAVE_KEY='pj0003_derby_racing_v1';
+let S=null;
+let UI={tab:'ranch', raceId:null, detailId:null, spd:1, selRace:null, betPool:'win', betSel:[], betAmt:100000, slotPick:1};
+
+function newGame(){
+  S={
+    ver:1, y:2026, w:1, absWeek:0,
+    money:50000000,
+    nextId:1,
+    horses:[], races:[], market:{horses:[],mares:[]},
+    sold:[],
+    news:[], stats:{races:0,wins:0,seconds:0,thirds:0,g1:0,prize:0,betWin:0,betLoss:0},
+    debt:0, bankWeeks:0, lang:'jp',
+    silk:defaultSilk()
+  };
+  /* --- 初始馬 1：三歲未出賽馬（馬房，健康良好） --- */
+  const h1=makeHorse({
+    name:'サクラテイオー', zh:'櫻花帝王', sex:'牡', age:3, rank:0, loc:'stable', bred:false,
+    coat:'鹿毛', marks:{blaze:'blaze',white:false,snip:false,socks:2},
+    st:{sp:69,st:65,po:67,gu:63,co:71},
+    apt:aptOf(88,45,{short:55,mid:86,long:72},{escape:52,lead:82,mid:88,closer:70}),
+    growth:'普通',
+    ped:{sire:'ゴールドアロー',dam:'メジロクイーン',sireSire:'キングオブホープ',sireDam:'サクラヒカリ',
+         damSire:'ブルーリボン',damDam:'トウカイロマン'},
+    memo:'牧場主相中的良血馬，尚未出道。'
+  });
+  /* --- 初始馬 2：六歲繁殖牝馬（牧場，可即時配種） --- */
+  const h2=makeHorse({
+    name:'メジロクイーン', zh:'目白女王', sex:'牝', age:6, rank:5, loc:'ranch', bred:false,
+    coat:'黒鹿毛', marks:{blaze:'star',white:true,snip:false,socks:0},
+    st:{sp:74,st:72,po:70,gu:68,co:76},
+    apt:aptOf(86,50,{short:48,mid:84,long:80},{escape:40,lead:66,mid:80,closer:84}),
+    growth:'普通',
+    ped:{sire:'ブルーリボン',dam:'メジロレディ',sireSire:'キングオブホープ',sireDam:'メジロガール',
+         damSire:'ノーブルダンサー',damDam:'サクラクイーン'},
+    memo:'現役時代 3 勝的繁殖牝馬，隨時可以配種。'
+  });
+  h2.starts=18; h2.wins=3; h2.seconds=2; h2.thirds=3; h2.prize=32000000;
+  S.horses.push(h1,h2);
+  genWeeklyRaces();
+  refreshMarket();
+  addNews('牧場開業。資金 ¥5,000 萬，馬房有 1 匹未出道馬，牧場有 1 匹繁殖牝馬。');
+  save();
+}
+
+function save(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){ /* 私密模式可能失敗，忽略 */ }
+}
+function load(){
+  try{
+    const raw=localStorage.getItem(SAVE_KEY);
+    if(!raw) return false;
+    const d=JSON.parse(raw);
+    if(!d||!d.horses) return false;
+    S=d;
+    if(!S.market) refreshMarket();
+    if(!S.stats) S.stats={races:0,wins:0,seconds:0,thirds:0,g1:0,prize:0,betWin:0,betLoss:0};
+    migrateHorses();
+    return true;
+  }catch(e){ return false; }
+}
+/** 舊存檔修補：市售現役馬以前只有 rank 而無實際戰績，令級別判錯（例：2 勝馬被當成新馬）
+ *  以 rank 回填 wins／starts；只在「零戰績但有 rank」時動手，不影響正常馬。 */
+function migrateHorses(){
+  (S.horses||[]).forEach(h=>{
+    if(h.loc==='npc') return;
+    if(!h.starts&&!h.wins&&h.bred&&h.rank>0){
+      h.wins=Math.min(h.rank,5);
+      h.starts=h.wins+ri(0,4);
+      if(!h.prize) h.prize=h.wins*10000000;
+    }
+  });
+}
+function resetGame(){
+  try{ localStorage.removeItem(SAVE_KEY); }catch(e){}
+  newGame();
+}
+function addNews(t){
+  S.news.unshift({y:S.y,w:S.w,t:t});
+  if(S.news.length>120) S.news.length=120;
+}
+
+/* ============ §4 成長・操練・疲勞・受傷 ============ */
+const TRAINING={
+  rest:{name:'放牧・休養',fat:-40,gain:{},risk:-0.012,cond:14,desc:'大幅回復疲勞，降低受傷率'},
+  walk:{name:'輕度散步',fat:-15,gain:{sp:0.18,gu:0.12},risk:0.004,cond:7,desc:'微幅回復疲勞，維持狀態'},
+  turf:{name:'草地快跳',fat:18,gain:{sp:1.3,po:0.25},risk:0.032,cond:-7,desc:'主要提升速度'},
+  dirt:{name:'泥地長途',fat:21,gain:{st:1.3,gu:0.2},risk:0.028,cond:-8,desc:'主要提升耐力'},
+  hill:{name:'坂路衝刺',fat:28,gain:{po:1.1,gu:1.0},risk:0.058,cond:-11,desc:'爆發力與根性大幅提升，受傷風險較高'}
+};
+const INJURIES=[
+  {name:'輕微扭傷',min:2,max:4,sev:1,loss:0,w:34},
+  {name:'肌肉拉傷',min:3,max:6,sev:1,loss:0,w:24},
+  {name:'屈腱炎',min:6,max:14,sev:2,loss:2,w:18},
+  {name:'管骨骨膜炎',min:8,max:16,sev:2,loss:3,w:13},
+  {name:'骨折',min:16,max:34,sev:3,loss:7,w:8},
+  {name:'重度肌腱斷裂',min:24,max:48,sev:4,loss:12,w:3}
+];
+function horseRating(h){
+  return h.st.sp*0.34 + h.st.st*0.24 + h.st.po*0.20 + h.st.gu*0.12 + h.st.co*0.10;
+}
+function distClass(d){ return d<1500?'short':(d<=2200?'mid':'long'); }
+function peakAge(h){ return h.growth==='早熟'?3:(h.growth==='晚成'?5:4); }
+function ageDecline(h){
+  const peak=peakAge(h);
+  if(h.age<=peak) return 1;
+  const over=h.age-peak;
+  return clamp(1 - over*(0.010 + (100-h.st.co)/100*0.010), 0.62, 1);
+}
+/** 賽事用綜合發揮值（內部公式，非絕對勝負） */
+function racePerf(h,race,tactic,jockey,extra){
+  extra=extra||{};
+  const base=horseRating(h);
+  const aptS=race.surface==='turf'?h.apt.turf:h.apt.dirt;
+  const aptD=h.apt[distClass(race.dist)];
+  const aptT=h.apt[tactic]||50;
+  let v=base*(0.845 + 0.095*(aptS/100) + 0.095*(aptD/100) + 0.075*(aptT/100));
+  const jb=jockey?jockey.ab:70;
+  v*= 0.952 + 0.085*(jb/100);
+  if(jockey&&jockey.style===tactic) v*=1.018;          // 騎師擅長跑法加成
+  if(jockey&&jockey.allow) v*=1+jockey.allow*0.0025;   // 見習減磅：每 1kg ≒ +0.25% 發揮
+  const fat=extra.fatigue===undefined?h.fatigue:extra.fatigue;
+  v*= 1 - clamp(fat,0,100)*0.0022;                      // 疲勞懲罰
+  const cond=extra.cond===undefined?h.cond:extra.cond;
+  v*= 0.958 + 0.042*(clamp(cond,0,100)/100);
+  if(h.injury) v*=0.82;
+  v*= ageDecline(h);
+  if(h.age<=2) v*=0.975;
+  return v;
+}
+function trainFactor(h){
+  let f = h.age<=2?1.35 : h.age===3?1.18 : h.age<=5?1.0 : h.age<=7?0.72 : 0.46;
+  if(h.growth==='早熟') f *= (h.age<=3?1.15:0.88);
+  if(h.growth==='晚成') f *= (h.age<=3?0.82:1.12);
+  return f;
+}
+function injuryRisk(h,trainKey){
+  const t=TRAINING[trainKey]||TRAINING.rest;
+  let risk=0.010 + clamp(h.fatigue,0,100)/100*0.080 + (t.risk||0);
+  risk *= (1.38 - h.st.co/175);
+  risk += Math.max(0,h.age-8)*0.009;
+  return clamp(risk,0,0.55);
+}
+function rollInjury(h){
+  const total=INJURIES.reduce((a,b)=>a+b.w,0);
+  let x=Math.random()*total, inj=INJURIES[INJURIES.length-1];
+  for(const i of INJURIES){ if((x-=i.w)<=0){ inj=i; break; } }
+  const weeks=ri(inj.min,inj.max);
+  h.injury={name:inj.name,weeks:weeks,sev:inj.sev};
+  if(inj.loss>0){
+    ST_KEYS.forEach(k=>{ h.st[k]=clamp(Math.round(h.st[k]-inj.loss*rnd(0.6,1.4)),8,99); });
+  }
+  // 嚴重傷勢＋高齡 → 可能被迫退役
+  let retired='';
+  if(inj.sev>=3&&(h.age>=10||Math.random()<0.07)&&h.loc==='stable'){
+    h.loc='ranch'; h.injury=null;
+    addNews(`${h.name} 因${inj.name}被迫退役，轉入牧場。`);
+    retired='，並因此被迫退役';
+  }
+  return `${h.name} 受傷：${inj.name}（需休養 ${weeks} 週${inj.loss>0?'，能力永久下降':''}${retired}）`;
+}
+
+/* ============ §5 每週推進 ============ */
+function applyTraining(h,rep){
+  const t=TRAINING[h.train]||TRAINING.rest;
+  const f=trainFactor(h);
+  let gains=[];
+  Object.keys(t.gain).forEach(k=>{
+    const g=t.gain[k]*f*rnd(0.75,1.3);
+    const before=h.st[k];
+    h.st[k]=clamp(h.st[k]+g,10,99);
+    if(h.st[k]-before>=0.3) gains.push(ST_NAME[k]+'+'+r1(h.st[k]-before));
+  });
+  h.fatigue=clamp(h.fatigue+t.fat,0,100);
+  h.cond=clamp(h.cond+t.cond,0,100);
+  h.lastTrain=t.name;
+  if(gains.length) rep.push(`${h.name}｜${t.name}：${gains.join('、')}`);
+  // 疲勞過高 → 狀態下滑
+  if(h.fatigue>75) h.cond=clamp(h.cond-4,0,100);
+  // 受傷判定
+  const risk=injuryRisk(h,h.train);
+  if(Math.random()<risk){
+    rep.push(rollInjury(h));
+  }
+}
+function healTick(h,rep){
+  h.injury.weeks--;
+  h.fatigue=clamp(h.fatigue-14,0,100);
+  h.cond=clamp(h.cond+5,0,100);
+  if(h.injury.weeks<=0){
+    rep.push(`${h.name} 的${h.injury.name}已痊癒，可以重新操練。`);
+    h.injury=null;
+  }
+}
+function growFoal(h,rep){
+  if(!h.pot) h.pot={sp:h.st.sp,st:h.st.st,po:h.st.po,gu:h.st.gu,co:h.st.co};
+  ST_KEYS.forEach(k=>{ h.st[k]=clamp(h.st[k]+(h.pot[k]-h.st[k])*0.055,8,99); });
+  if(!h.memo||h.memo.indexOf('育成中')<0) h.memo='牧場育成中';
+}
+
+/** 週推進主流程 */
+function nextWeek(){
+  const rep=[];
+
+  /* 0) 未舉行的賽事自動模擬（含自家馬） */
+  const pending=S.races.filter(r=>!r.done);
+  pending.forEach(r=>{
+    const hadMe=r.entries.length>0;
+    runRace(r,true);
+    if(hadMe){
+      const last=r.result.order[0];
+      const myMe=r.result.order.map((idx,i)=>({idx:i,run:r.result.runners[idx]})).filter(o=>o.run.isMe);
+      const best=myMe.length?myMe[0]:null;
+      rep.push(`【自動】${r.name}：${best?best.run.name+' '+best.idx+'着':'結果已出'}`);
+    }
+  });
+  S.races=[];
+
+  /* 1) 馬房：操練 / 療傷 */
+  S.horses.forEach(h=>{
+    if(h.loc!=='stable') return;
+    if(h.injury){ healTick(h,rep); return; }
+    applyTraining(h,rep);
+    // 每週自然回復少許疲勞
+    h.fatigue=clamp(h.fatigue-5,0,100);
+  });
+
+  /* 2) 牧場：懷孕 / 出產 / 幼駒成長 / 種牡馬收入 */
+  S.horses.forEach(h=>{
+    if(h.loc!=='ranch') return;
+    if(h.preg){
+      h.preg.weeks--;
+      if(h.preg.weeks<=0) giveBirth(h,rep);
+      return;
+    }
+    if(h.age<2){ growFoal(h,rep); return; }
+    if(h.stud){ // 種牡馬每週有機會接到外部配種
+      const r=horseRating(h);
+      const p=clamp((r-45)/260,0.02,0.22);
+      if(Math.random()<p){
+        const income=Math.round(h.studFee*rnd(0.8,1.2));
+        S.money+=income;
+        addNews(`${h.name} 接到外部配種委託，收入 ${yen(income)}。`);
+        rep.push(`${h.name} 配種收入 +${yen(income)}`);
+      }
+    }
+  });
+
+  /* 3) 時間推進 */
+  S.absWeek++;
+  S.w++;
+  let newYear=false;
+  if(S.w>48){ S.w=1; S.y++; newYear=true; }
+
+  /* 4) 年齡結算 */
+  if(newYear) yearTick(rep);
+
+  /* 4.5) 銀行利息（每 4 週結息一次） */
+  bankTick(rep);
+
+  /* 5) 新一週賽事與市場 */
+  genWeeklyRaces();
+  refreshMarket();
+  /* 副練報告：市場出現性價比高的馬 → 主動提示（同時寫入紀錄） */
+  (function(){
+    const picks=aiMarketPicks();
+    if(!picks.length) return;
+    const o=picks[0];
+    const msg=`副練報告：市場有筍盤「${o.h.name}」（估值 ${yen(o.b.val)}／標價 ${yen(o.h.price)}，性價比 ×${o.b.sc.toFixed(2)}）`;
+    if(!S.news.length||S.news[0].t!==msg) addNews(msg);
+    if(o.b.sc>=1.25) toast(msg);   /* 只有真正超值才跳出提示，避免每週擾人 */
+  })();
+  save();
+  renderAll();
+  if(rep.length) showWeeklyReport(rep);
+  else toast(`第 ${S.w} 週開始`);
+}
+
+/** 跨年：年齡 +1、能力衰退、15 歲上限 */
+function yearTick(rep){
+  S.horses.forEach(h=>{
+    h.age++;
+    // 超過成長高峰 → 能力衰退
+    if(h.age>peakAge(h)){
+      const dec=Math.max(0.8,(h.age-peakAge(h))*(1.6-h.st.co/100)*rnd(0.6,1.2));
+      ST_KEYS.forEach(k=>{ h.st[k]=clamp(h.st[k]-dec*0.8,8,99); });
+    }
+    if(h.age>15){
+      if(h.loc==='stable'){
+        h.loc='ranch';
+        rep.push(`${h.name} 已 15 歲，依規定引退轉入牧場。`);
+        addNews(`${h.name} 年滿 15 歲，正式引退。`);
+      }
+    }
+  });
+}
+
+/* ============ §6 配種・遺傳 ============ */
+const GESTATION=20; // 遊戲化：懷孕期 20 週（約 5 個月）
+
+function bestDist(h){
+  const a={short:h.apt.short,mid:h.apt.mid,long:h.apt.long};
+  return Object.keys(a).sort((x,y)=>a[y]-a[x])[0];
+}
+/** 血統相性：回傳能力加成與近親係數 */
+function affinity(dam,sire){
+  let stat=0; const notes=[];
+  const ds=bestDist(dam), ss=bestDist(sire);
+  if(ds!==ss){ stat+=1.6; notes.push('距離適性互補'); }
+  if(dam.growth!==sire.growth){ stat+=0.8; notes.push('成長型互補'); }
+  const ancA=[dam.ped.dam, dam.ped.damSire, dam.ped.damDam, dam.name];
+  const ancB=[sire.ped?sire.ped.sire:null, sire.ped?sire.ped.dam:null, sire.name];
+  const shared=[];
+  ancA.forEach(n=>{ if(n&&ancB.indexOf(n)>=0&&shared.indexOf(n)<0) shared.push(n); });
+  if(shared.length){
+    stat-=shared.length*3.5;
+    notes.push('近親交配（'+shared.join('、')+'）');
+  }
+  return {stat:stat,coef:Math.min(0.3,shared.length*0.08),notes:notes};
+}
+/** 產生子代（父母平均 ± 波動 + 相性） */
+function inherit(dam,sire){
+  const aff=affinity(dam,sire);
+  const st={}, pot={};
+  ST_KEYS.forEach(k=>{
+    let v=(dam.st[k]+sire.st[k])/2 + gauss(0,6.2) + aff.stat;
+    if(k==='co') v-=aff.coef*40;                 // 近親削弱體質
+    v*=1-aff.coef*0.25;
+    pot[k]=clamp(Math.round(v),12,99);
+    st[k]=clamp(Math.round(pot[k]*rnd(0.52,0.6)),8,99);
+  });
+  // 適性遺傳：父母平均 ± 8
+  const apt={};
+  ['turf','dirt','short','mid','long','escape','lead','mid','closer'].forEach(k=>{
+    apt[k]=clamp(Math.round((dam.apt[k]+sire.apt[k])/2 + gauss(0,8)),8,99);
+  });
+  // 成長型：遺傳或突變
+  let growth;
+  if(Math.random()<0.12) growth=pick(['早熟','普通','晚成']);
+  else growth=Math.random()<0.5?dam.growth:sire.growth;
+  const sex=Math.random()<0.5?'牡':'牝';
+  const foal=makeHorse({
+    name:genName(), sex:sex, age:1, rank:0, loc:'ranch',
+    st:st, apt:apt, growth:growth, pot:pot,
+    ped:{
+      sire:sire.name, dam:dam.name,
+      sireSire:(sire.ped&&sire.ped.sire)||'不明',
+      sireDam:(sire.ped&&sire.ped.dam)||'不明',
+      damSire:dam.ped.sire, damDam:dam.ped.dam
+    },
+    memo:'新生幼駒'
+  });
+  foal.memo='新生幼駒｜'+(aff.notes.length?aff.notes.join('／'):'普通配合');
+  foal.birthNote=(aff.notes.length?aff.notes.join('／'):'普通配合');
+  return {foal:foal, aff:aff};
+}
+
+function giveBirth(mare,rep){
+  const sire=mare.preg.sire;
+  const r=inherit(mare,sire);
+  r.foal.name=genName();
+  S.horses.push(r.foal);
+  addNews(`${mare.name} 順利產下幼駒「${r.foal.name}」（父：${sire.name}）。`);
+  rep.push(`【出產】${mare.name} 產下「${r.foal.name}」（${r.foal.sex}）${r.aff.notes.length?'｜'+r.aff.notes.join('／'):''}`);
+  mare.preg=null;
+  mare.cond=clamp(mare.cond-20,0,100);
+}
+
+/** 配種：marketSire 或自家種牡馬 */
+function doBreed(mare,sireData,cost,rep){
+  if(!mare||mare.preg) return false;
+  if(S.money<cost){ toast('資金不足，無法支付配種費'); return false; }
+  S.money-=cost;
+  mare.preg={weeks:GESTATION,sire:sireData,name:sireData.name,total:GESTATION};
+  addNews(`${mare.name} 與 ${sireData.name} 配種成功，預產期 ${GESTATION} 週後。`);
+  save(); renderAll();
+  return true;
+}
+
+/* ============ §7 市場 ============ */
+function marketValue(h){
+  const r=horseRating(h);
+  let v=r*r*3000*(1+h.rank*0.06);
+  v*=(1-Math.min(0.6,(Math.max(0,h.age-3))*0.1));
+  v*=(1+h.wins*0.05);
+  return Math.round(v/10000)*10000;
+}
+function refreshMarket(){
+  const list=[];
+  for(let i=0;i<6;i++){
+    const power=ri(40,86);
+    const age=ri(3,7);
+    const rank=clamp(Math.round((power-38)/7)+ri(-1,1),0,7);
+    const h=makeHorse({age:age,rank:rank,loc:'market',power:power,bred:rank>0,
+      st:genStats(power,8),apt:genApt(),growth:pick(['早熟','普通','普通','晚成'])});
+    h.starts=h.rank?h.rank+ri(0,5):0; h.wins=h.rank; h.prize=h.wins*10000000;
+    /* 標價＝估值 ×（0.78–1.28）：前馬主急售／叫價過高都會出現，才有「性價比」可言 */
+    h.price=Math.round(marketValue(h)*(0.78+Math.random()*0.50)/10000)*10000;
+    h.memo=pick(['狀態良好，可即時出賽。','血統不俗，稍加操練即有大用。','前馬主急售，議價空間有限。','操練紮實的實戰型。']);
+    list.push(h);
+  }
+  const mares=[];
+  for(let i=0;i<3;i++){
+    const power=ri(45,84);
+    const h=makeHorse({sex:'牝',age:ri(4,9),rank:ri(2,6),loc:'market',power:power,bred:true,
+      st:genStats(power,7),apt:genApt(),growth:pick(['早熟','普通','晚成'])});
+    h.starts=ri(8,30); h.wins=ri(1,6); h.prize=h.wins*12000000;
+    h.price=Math.round(marketValue(h)*0.72*(0.88+Math.random()*0.34)/10000)*10000;
+    h.memo='已退役的繁殖牝馬，血統可供延續。';
+    mares.push(h);
+  }
+  S.market={horses:list,mares:mares,week:S.absWeek};
+}
+/** 性價比：內在估值／標價，再按年齡與成長型修正（年輕晚成有溢價、老馬折價） */
+function marketBargain(h){
+  if(!h||!h.price) return null;
+  const val=marketValue(h);
+  const ratio=val/Math.max(1,h.price);
+  const ageF=h.age<=3?1.14:h.age<=5?1.06:h.age<=7?0.94:0.78;
+  const growthF=(h.growth==='晚成'&&h.age<=4)?1.10:(h.growth==='早熟'&&h.age>=5)?0.90:1;
+  return {val:val, ratio:ratio, sc:ratio*ageF*growthF};
+}
+/** 副練週報：本週性價比最高的馬（≥1.12 才推薦，最多 3 匹） */
+function aiMarketPicks(){
+  const all=[].concat((S.market&&S.market.horses)||[],(S.market&&S.market.mares)||[]);
+  const picks=[];
+  all.forEach(hh=>{ const b=marketBargain(hh); if(b&&b.sc>=1.12) picks.push({h:hh,b:b}); });
+  picks.sort((a,b)=>b.b.sc-a.b.sc);
+  return picks.slice(0,3);
+}
+function aiMarketPanel(){
+  const picks=aiMarketPicks();
+  if(!picks.length) return '';
+  let h='<div class="ai"><div class="ait">副練市場報告｜性價比之選</div>';
+  picks.forEach(o=>{
+    const hh=o.h,b=o.b;
+    h+=`<div class="air"><b>${nm(hh)}</b>　${hh.sex}${hh.age}歲<span class="ag">${classLabel(hh)}</span><br>
+      <span class="why">能力 ${Math.round(horseRating(hh))}｜估值 ${yen(b.val)}／標價 ${yen(hh.price)}｜性價比 ×${b.sc.toFixed(2)}<br>
+      購入後${hh.sex==='牝'&&hh.age>=3?'入牧場（可作繁殖牝馬）':'入馬房（可即時操練出賽）'}</span>
+      <button class="xs gold" onclick="buyHorse(H('${hh.id}'),${hh.price})">購入</button></div>`;
+  });
+  h+='</div>';
+  return h;
+}
+function buyHorse(h,price){
+  if(S.money<price){ toast('資金不足'); return; }
+  S.money-=price;
+  const fromMarket=S.market.horses.indexOf(h)>=0?'horses':(S.market.mares.indexOf(h)>=0?'mares':null);
+  if(fromMarket){ const arr=S.market[fromMarket]; arr.splice(arr.indexOf(h),1); }
+  else if(h.loc==='market'){ /* 已在清單外 */ }
+  h.loc = (fromMarket==='mares') ? 'ranch' : 'stable';
+  h.price=0;
+  S.horses.push(h);
+  addNews(`購入馬匹「${h.name}」（${yen(price)}）。`);
+  save(); renderAll();
+  toast(`已購入 ${h.name}`);
+}
+function sellHorse(h){
+  const v=Math.round(marketValue(h)*0.62/10000)*10000;
+  if(!confirm(`確定以 ${yen(v)} 出售「${h.name}」？`)) return;
+  S.money+=v;
+  S.horses=S.horses.filter(x=>x.id!==h.id);
+  if(!S.sold) S.sold=[];
+  S.sold.push(h);
+  addNews(`出售馬匹「${h.name}」，獲得 ${yen(v)}。`);
+  save(); renderAll();
+  toast(`已出售 ${h.name}：+${yen(v)}`);
+}
+function moveToRanch(h){
+  if(h.age>15) { toast('已達引退年齡'); }
+  if(!confirm(`將「${h.name}」移往牧場？馬房位置會騰空。`)) return;
+  h.loc='ranch';
+  if(h.sex==='牡'&&h.rank>=4&&!h.stud){ h.stud=true; h.studFee=Math.round(horseRating(h)*20000/10000)*10000; }
+  save(); renderAll();
+}
+function moveToStable(h){
+  if(h.age<2){ toast('幼駒未滿 2 歲，不能進入馬房'); return; }
+  h.loc='stable'; h.stud=false;
+  save(); renderAll();
+}
+
+/* ============ §8-1 賽事生成 ============ */
+function pickUnused(arr,used,tries){
+  tries=tries||24;
+  for(let i=0;i<tries;i++){ const n=pick(arr); if(!used[n]){ used[n]=1; return n; } }
+  return pick(arr)+'賞';
+}
+function makeNPC(gid,cond){
+  const g=gradeById(gid);
+  const lvl=(g.rmin+g.rmax)/2;
+  const power=clamp(50+lvl*5.6+gauss(0,6),24,97);
+  const c=cond||{};
+  const h=makeHorse({
+    age:c.age||ri(3,7),
+    sex:c.sex||(Math.random()<0.5?'牡':'牝'),
+    rank:clamp(g.rmin+(Math.random()<0.35?1:0),0,8),
+    loc:'npc',
+    st:genStats(power,7),
+    apt:genApt(),
+    growth:pick(['早熟','普通','普通','晚成'])
+  });
+  // 跑法：取自身最強適性跑法，三成機會隨機
+  let tactic=STYLES.map(s=>[s[0],h.apt[s[0]]]).sort((a,b)=>b[1]-a[1])[0][0];
+  if(Math.random()<0.3) tactic=pick(['escape','lead','mid','closer']);
+  // 騎師：級別越高越可能請到大牌
+  let jid;
+  if(g.rmin>=5&&Math.random()<0.55) jid=pick(['j1','j2','j3','j4']);
+  else jid=pick(NPC_JOCKEYS).id;
+  return {
+    name:h.name, zh:h.zh, sex:h.sex, age:h.age, rank:h.rank, st:h.st, apt:h.apt, growth:h.growth, ped:h.ped,
+    jid:jid, tactic:tactic, fatigue:ri(0,32), cond:ri(74,100), injury:null, isMe:false
+  };
+}
+function mkRace(gid,used,cond,force){
+  const g=gradeById(gid); const extra=cond||{};
+  let name='', town='', dist=0, surface='turf', stake=null;
+  if(gid==='g1'||gid==='g2'||gid==='g3'){
+    stake=(force&&STAKES.find(x=>x.name===force&&x.g===gid))||stakeFor(gid,used);
+    if(stake){
+      name=stake.name; town=stake.c; dist=stake.d; surface=stake.s;
+      used['S:'+name]=1; stakeMarkUsed(name);
+    }
+  }
+  if(!name){
+    if(!town) town=pickTown(used);   /* 馬場一次抽定，重試不重抽 */
+    for(let i=0;i<12;i++){
+      let cand;
+      if(gid==='g1') cand=pick(G1_NAMES);
+      else if(gid==='g2') cand=pick(G2_NAMES);
+      else if(gid==='g3') cand=pick(G3_NAMES);
+      else if(gid==='op') cand=pick(OP_NAMES);
+      else{
+        if(gid==='new') cand=town+'\u30fb3\u6b73\u65b0\u99ac';
+        else if(gid==='maiden') cand=town+'\u30fb3\u6b73\u672a\u52dd\u5229';
+        else cand=town+'\u30fb'+pick(COND_WORD)+'\u7279\u5225';
+      }
+      name=cand;
+      if(!used[cand]) break;
+    }
+    used[name]=1;
+  }
+  const course=COURSES[town]?town:'\u6771\u4eac';
+  if(!dist){
+    if(gid==='new'||gid==='maiden') dist=pick([1200,1400,1600,1800]);
+    else if(gid==='op') dist=pick([1600,1800,2000,2200,2400,2600,3000]);
+    else dist=pick([1400,1600,1800,2000,2200,2400,2600]);
+    dist=Math.round(dist/100)*100;
+    surface=Math.random()<0.22?'dirt':'turf';
+    if(dist<=1400) surface=Math.random()<0.4?'dirt':'turf';
+    if(name==='\u30d5\u30a7\u30d6\u30e9\u30ea\u30fcS'||name==='\u30c1\u30e3\u30f3\u30d4\u30aa\u30f3\u30baC') surface='dirt';
+  }
+  /* 年齡／性別限定：重賞表優先，其次由呼叫方指定（每週限定賽） */
+  const _ac=AGE_COND[name]||{};
+  const ageCond=extra.age||_ac.age||null;
+  const sexCond=extra.sex||_ac.sex||null;
+  const npcCond={age:ageCond,sex:sexCond};
+  /* 出走頭數：上限 16，按級別隨機，未必滿額 */
+  let size;
+  if(gid==='g1'||gid==='g2') size=ri(13,16);
+  else if(gid==='g3'||gid==='op') size=ri(11,16);
+  else if(gid==='new') size=ri(9,14);
+  else size=ri(9,16);
+  const npcs=[];
+  for(let i=0;i<size-1;i++) npcs.push(makeNPC(gid,npcCond));
+  return {
+    id:'r'+S.absWeek+'_'+ri(100,999)+'_'+ri(10,99),
+    size:size,
+    gid:gid, grade:g.short, name:name, surface:surface, dist:dist, course:course,
+    ageCond:ageCond, sexCond:sexCond,
+    y:S.y, w:S.w, prize:g.prize, fee:g.fee, stake:!!stake,
+    npcs:npcs, entries:[], bets:[], done:false, result:null, payout:null, runners:null
+  };
+}
+function genWeeklyRaces(){
+  const used={}; const list=[];
+  const mo=monthOfWeek(S.w);
+  const hasG1=STAKES.some(x=>x.g==='g1'&&x.m===mo);
+  const hasG2=STAKES.some(x=>x.g==='g2'&&x.m===mo);
+  const hasG3=STAKES.some(x=>x.g==='g3'&&x.m===mo);
+
+  /* ---- 每週約 9–11 場，各級別都有，方便隨時報名 ---- */
+  list.push(mkRace(Math.random()<0.5?'new':'maiden',used));   /* 新馬／未勝利 */
+  list.push(mkRace(Math.random()<0.4?'new':'maiden',used));
+  list.push(mkRace(pick(['maiden','c1','c1']),used));
+  list.push(mkRace(pick(['c1','c1','c2','c2']),used));        /* 1–2 勝 */
+  list.push(mkRace(pick(['c2','c2','c3','c3']),used));
+  list.push(mkRace(pick(['c3','c3','op','op']),used));        /* 3 勝／OP */
+  list.push(mkRace(pick(['op','op','c3','c2']),used));
+
+  /* ---- 3 歲限定：每週固定一場（3歳1勝／2勝／3勝／OP），3 歲馬專屬舞台 ---- */
+  (function(){
+    const gid=pick(['c1','c2','op','c3']);
+    const r=mkRace(gid,used,{age:3});
+    r.name='3歳'+gradeById(gid).short+'クラス（'+r.course+'）';
+    list.push(r);
+  })();
+
+  /* ---- 當月重賞若剩餘場次 ≥ 本月剩餘週數，本週必須排一場（確保經典賽年內全部舉行）---- */
+  (function(){
+    const weeksLeft=4-((S.w-1)%4);
+    const rem=STAKES.filter(x=>x.m===mo&&!stakeUsed(x.name)).sort((a,b)=>a.g.localeCompare(b.g));
+    if(rem.length>=weeksLeft&&rem.length){
+      list.push(mkRace(rem[0].g,used,null,rem[0].name));
+    }
+  })();
+
+  /* ---- 重賞：當月真實賽事，通常 1–2 場 ---- */
+  let graded=0;
+  if(hasG1&&Math.random()<0.88){ list.push(mkRace('g1',used)); graded++; }
+  else if(hasG2&&Math.random()<0.55){ list.push(mkRace('g2',used)); graded++; }
+  else if(hasG3){ list.push(mkRace('g3',used)); graded++; }
+  if(Math.random()<0.45){
+    if(hasG1&&graded===0) list.push(mkRace('g1',used));
+    else if(hasG2) list.push(mkRace('g2',used));
+    else if(hasG3) list.push(mkRace('g3',used));
+  }
+
+  /* ---- 補足到 9 場以上 ---- */
+  while(list.length<9) list.push(mkRace(pick(['new','maiden','c1','c2','c3','op']),used));
+
+  /* ---- 保障：廄內每個級別至少有一場可報名 ---- */
+  const stable=S.horses.filter(h=>h.loc==='stable'&&!h.injury);
+  const monthHas={g1:hasG1,g2:hasG2,g3:hasG3};
+  stable.forEach(h=>{
+    if(list.some(r=>canEnter(h,r))) return;
+    if(h.fatigue>=95) return;
+    if(h.age===2&&!list.some(r=>r.ageCond===2)){ list.push(mkRace('new',used,{age:2})); return; }                  /* 太疲勞：不為牠加場，讓玩家先休養 */
+    let gid=classOf(h);
+    if((gid==='g1'||gid==='g2'||gid==='g3')&&!monthHas[gid]) gid='op';
+    if(!list.some(r=>r.gid===gid)) list.push(mkRace(gid,used));
+  });
+
+  /* ---- 依級別排序：重賞在最前 ---- */
+  const ORD={g1:0,g2:1,g3:2,op:3,c3:4,c2:5,c1:6,maiden:7,new:8};
+  list.sort((a,b)=>(ORD[a.gid]-ORD[b.gid])||a.name.localeCompare(b.name,'ja'));
+  S.races=list;
+}
+
+/* ============ §8-2 賠率 ============ */
+const PACE={
+  escape:[[0,1.15],[0.45,1.04],[1,0.93]],
+  lead:  [[0,1.07],[0.45,1.02],[1,0.96]],
+  mid:   [[0,0.96],[0.45,1.00],[1,1.06]],
+  closer:[[0,0.90],[0.45,1.01],[1,1.11]]
+};
+function paceAt(arr,ph){
+  for(let i=1;i<arr.length;i++){
+    if(ph<=arr[i][0]||i===arr.length-1){
+      const a=arr[i-1],b=arr[i];
+      const u=clamp((ph-a[0])/((b[0]-a[0])||1),0,1);
+      return a[1]+(b[1]-a[1])*u;
+    }
+  }
+  return arr[arr.length-1][1];
+}
+function runnerPerf(r,race){
+  return racePerf(r,race,r.tactic,jockeyById(r.jid),{fatigue:r.fatigue,cond:r.cond});
+}
+/** 勝率：以綜合發揮值做 softmax（溫度 4.2，模擬市場評估的不確定性） */
+function computeProbs(runners,race){
+  const perf=runners.map(r=>runnerPerf(r,race));
+  const mx=Math.max.apply(null,perf);
+  const ex=perf.map(v=>Math.exp((v-mx)/10));
+  const sum=ex.reduce((a,b)=>a+b,0)||1;
+  return ex.map(v=>v/sum);
+}
+/** Harville 模型：由勝率推算位置、連贏、單T 機率 */
+function computeTriProbs(p){
+  const n=p.length;
+  const win=p.slice();
+  const place=new Array(n).fill(0);
+  const quin={}, trio={};
+  const k2=(a,b)=>(a<b?a+'-'+b:b+'-'+a);
+  const k3=(a,b,c)=>{ const z=[a,b,c].sort((x,y)=>x-y); return z.join('-'); };
+  for(let i=0;i<n;i++){
+    const pi=p[i];
+    for(let j=0;j<n;j++){
+      if(j===i) continue;
+      const pj=p[j]/(1-pi);
+      for(let k=0;k<n;k++){
+        if(k===i||k===j) continue;
+        const pk=p[k]/(1-pi-p[j]);   // 注意：分母用原始 p[j]，不能用已條件化的 pj
+        const q=pi*pj*pk;
+        place[i]+=q; place[j]+=q; place[k]+=q;
+        quin[k2(i,j)]=(quin[k2(i,j)]||0)+q;
+        trio[k3(i,j,k)]=(trio[k3(i,j,k)]||0)+q;
+      }
+    }
+  }
+  return {win:win,place:place,quin:quin,trio:trio};
+}
+function buildPayout(runners,race){
+  const p=computeProbs(runners,race);
+  const t=computeTriProbs(p);
+  const win={},place={},quin={},trio={};
+  t.win.forEach((v,i)=>{ win[i]=Math.max(1.1,Math.round(0.80/Math.max(v,0.0005)*10)/10); });
+  t.place.forEach((v,i)=>{ place[i]=Math.max(1.1,Math.round(0.82/Math.max(v,0.0005)*10)/10); });
+  Object.keys(t.quin).forEach(k=>{ quin[k]=Math.max(1.1,Math.round(0.75/Math.max(t.quin[k],0.0002)*10)/10); });
+  Object.keys(t.trio).forEach(k=>{ trio[k]=Math.max(1.1,Math.round(0.72/Math.max(t.trio[k],0.0002)*10)/10); });
+  return {win:win,place:place,quin:quin,trio:trio,probs:p};
+}
+
+/* ============ §8-3 出賽名單 ============ */
+function buildRunners(race){
+  const list=[];
+  /* 自家馬優先出閘，NPC 只補剩餘名額（全場上限 16 匹） */
+  const need=Math.min(race.npcs.length,Math.max(0,16-race.entries.length));
+  race.npcs.slice(0,need).forEach(n=>{
+    list.push({
+      name:n.name,zh:n.zh,sex:n.sex,age:n.age,rank:n.rank,st:n.st,apt:n.apt,growth:n.growth,ped:n.ped,
+      jid:n.jid,tactic:n.tactic,fatigue:n.fatigue,cond:n.cond,injury:null,isMe:false
+    });
+  });
+  race.entries.forEach(e=>{
+    const h=horseById(e.hid);
+    if(!h) return;
+    list.push({
+      hid:h.id,name:h.name,zh:h.zh,sex:h.sex,age:h.age,rank:h.rank,st:h.st,apt:h.apt,growth:h.growth,ped:h.ped,
+      jid:e.jid,tactic:e.tactic,fatigue:h.fatigue,cond:h.cond,injury:h.injury,isMe:true
+    });
+  });
+  /* 枠順抽籤：以賽事 id 作種子的穩定洗牌（自家馬不會總在最外檔） */
+  let seed=0; const rid=String(race.id);
+  for(let i=0;i<rid.length;i++) seed=(seed*31+rid.charCodeAt(i))>>>0;
+  const rnd=()=>{ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; };
+  for(let i=list.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); const t=list[i]; list[i]=list[j]; list[j]=t; }
+  list.forEach((r,i)=>{ r.idx=i; r.num=i+1; });
+  return list;
+}
+
+/* ============ §8-3b 走位（疊）模型：內圈 1–3 疊，最後彎道後才放開 ============ */
+function lanePlan(race,list){
+  const n=list.length;
+  /* 靜態傾向：內枠貼欄；逃げ／先行偏內，差し／追込偏外 */
+  const prefs=list.map((x,i)=>{
+    const draw=(i+0.5)/n;
+    const st={escape:-0.06,lead:0.00,mid:0.16,closer:0.30}[x.r.tactic];
+    return clamp(0.05+draw*0.30+st+gauss(0,0.05),0,0.62);
+  });
+  return list.map((x,i)=>{
+    const arr=[];
+    for(let s2=0;s2<=24;s2++){
+      const ph=s2/24;
+      const open=clamp((ph-0.665)/0.155,0,1);      /* 最後彎道（約 66.5%）之後才開閘走位 */
+      let w=prefs[i]*(0.26+0.74*open);
+      if(x.r.tactic==='closer') w+=open*(0.20+prefs[i]*0.26);   /* 後上馬直路大外閃 */
+      else if(x.r.tactic==='mid') w+=open*(0.08+prefs[i]*0.18);
+      else if(x.r.tactic==='lead') w+=open*(0.02+prefs[i]*0.06);
+      /* 擠迫：前方有馬貼近且同位 → 稍向外閃 */
+      const tt=x.times[Math.min(s2,23)]||x.total;
+      let blk=0;
+      list.forEach((o,j)=>{
+        if(j===i) return;
+        const d=tt-(o.times[Math.min(s2,23)]||o.total);
+        if(d>0&&d<0.45&&Math.abs(prefs[j]-prefs[i])<0.16) blk++;
+      });
+      w+=Math.min(blk,3)*0.035*(0.35+open);
+      arr.push(clamp(w,0,1));
+    }
+    return arr;
+  });
+}
+/** 取某進度（0–1）時的走位值 */
+function laneAt(info,f){
+  const a=info&&info.lanes; if(!a) return 0.12;
+  const x=clamp(f,0,1)*(a.length-1);
+  const i=Math.floor(x), t=x-i;
+  return a[i]*(1-t)+a[Math.min(i+1,a.length-1)]*t;
+}
+
+/* ============ §8-4 賽事模擬 ============ */
+function simulate(race,runners){
+  const dist=race.dist, segs=24;
+  const info=runners.map(r=>{
+    const perf=runnerPerf(r,race);
+    const pace=PACE[r.tactic]||PACE.mid;
+    const need=dist/1000;
+    const stScore=r.st.st*0.55+r.st.gu*0.2+r.st.co*0.25;
+    const deficit=clamp((need*26-stScore)/45,0,1);   // 距離超過耐力負荷 → 末段失速
+    // 速度基準：以 60 分為中心，每點能力差 0.2% 速度（避免能力差被過度放大）
+    const speedBase=1+(perf-60)*0.002;
+    let t=0; const times=[], cum=[0];
+    for(let i=0;i<segs;i++){
+      const ph=(i+0.5)/segs;
+      const pv=paceAt(pace,ph);
+      const late=Math.max(0,(ph-0.42)/0.58);
+      const fade=1-deficit*0.30*late*late;
+      const jit=1+gauss(0,0.012);
+      const v=Math.max(0.3,speedBase*pv*fade*jit);
+      t+=(dist/segs)/v;
+      times.push(t); cum.push((i+1)/segs);
+    }
+    return {r:r,perf:perf,total:t,times:times,cum:cum};
+  });
+  // 換算成真實秒數：基準＝該馬場該距離的紀錄時間，再依出賽水準調整
+  const best=Math.min.apply(null,info.map(x=>x.total));
+  const bestPerf=Math.max.apply(null,info.map(x=>x.perf));
+  const rec=recordTime(race.course,dist,race.surface);
+  const target=rec*(1+clamp((88-bestPerf)*0.0022,0.004,0.11));
+  const k=target/best;
+  info.forEach(x=>{ x.total=x.total*k+gauss(0,0.03); x.times=x.times.map(v=>v*k); });
+  info.sort((a,b)=>a.total-b.total);
+  const lanes=lanePlan(race,info);
+  info.forEach((x,i)=>{ x.lanes=lanes[i]; });
+  const order=info.map(x=>x.r.idx);
+  const tmap={};
+  info.forEach(x=>{ tmap[x.r.idx]=x; });
+  const gaps=info.map((x,i)=> i===0?0:x.total-info[0].total);
+
+  /* ---- 通過順（コーナー通過位置）----
+     短途（1600m 以下）取 2 個彎位，中長途取 4 個；以各段速度積分插值出到達時間，
+     同一計時點上先到者名次較前，即為「走位」。 */
+  const nC=dist<=1600?2:4;
+  const cph=nC===2?[0.46,0.92]:[0.22,0.46,0.72,0.93];
+  const timeAt=(x,p)=>{
+    const f=clamp(p,0,1)*segs;
+    const i=Math.min(segs-1,Math.floor(f));
+    const frac=f-i;
+    const t0=i===0?0:x.times[i-1];
+    const t1=x.times[i];
+    return t0+(t1-t0)*frac;
+  };
+  const cpos={};
+  info.forEach(x=>{ cpos[x.r.idx]=[]; });
+  /* 起步位置（出閘 5% 處），只供走位圖使用 */
+  const spos={};
+  { const a0=info.map(x=>({idx:x.r.idx,t:timeAt(x,0.05)})).sort((a,b)=>a.t-b.t);
+    a0.forEach((o,i)=>{ spos[o.idx]=i+1; }); }
+  cph.forEach(p=>{
+    const arr=info.map(x=>({idx:x.r.idx,t:timeAt(x,p)})).sort((a,b)=>a.t-b.t);
+    arr.forEach((o,i)=>{ cpos[o.idx].push(i+1); });
+  });
+  return {order:order,list:info,tmap:tmap,gaps:gaps,winnerTime:info[0].total,runners:runners,dist:dist,record:rec,
+          cpos:cpos,spos:spos,corners:nC};
+}
+/* ---- 走位圖：各駒通過彎位名次變化（賽果頁） ---- */
+function motionChart(res){
+  const order=res.order||[];
+  const N=order.length; if(!N) return '';
+  const nC=res.corners||(res.cpos?Math.max.apply(null,Object.keys(res.cpos).map(k=>res.cpos[k].length)):4);
+  const xs=nC+2;
+  const W=320,H=178,L=24,R=8,T=14,B=22;
+  const px=i=>L+(W-L-R)*(i/(xs-1));
+  const py=p=>T+(H-T-B)*((p-1)/Math.max(1,N-1));
+  let g='';
+  [1,Math.round(N/2),N].forEach(p=>{
+    g+=`<line x1="${L}" y1="${py(p).toFixed(1)}" x2="${W-R}" y2="${py(p).toFixed(1)}" stroke="rgba(255,255,255,.10)" stroke-dasharray="2 3"/>`;
+    g+=`<text x="${L-4}" y="${(py(p)+3).toFixed(1)}" font-size="7" fill="#8fbfa0" text-anchor="end">${p}</text>`;
+  });
+  for(let i=0;i<xs;i++){
+    const lb=i===0?'START':(i===xs-1?'FIN':i+'角');
+    g+=`<text x="${px(i).toFixed(1)}" y="${H-6}" font-size="7" fill="#8fbfa0" text-anchor="middle">${lb}</text>`;
+  }
+  const lines=order.map((idx,i)=>{
+    const cp=(res.cpos&&res.cpos[idx])||[];
+    const pts=[(res.spos&&res.spos[idx])||1];
+    for(let k=0;k<nC;k++) pts.push(cp[k]||1);
+    pts.push(i+1);
+    const run=res.runners[idx];
+    const d=pts.map((p,k)=>`${k?'L':'M'}${px(k).toFixed(1)},${py(p).toFixed(1)}`).join(' ');
+    const me=run&&run.isMe;
+    const col=me?'#ffe9a8':(i===0?'rgba(240,150,120,.8)':'rgba(150,205,170,.24)');
+    const wdt=me?2.6:(i===0?1.3:0.9);
+    let s=`<path d="${d}" fill="none" stroke="${col}" stroke-width="${wdt}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(me){
+      pts.forEach((p,k)=>{ s+=`<circle cx="${px(k).toFixed(1)}" cy="${py(p).toFixed(1)}" r="2.3" fill="#ffe9a8"/>`; });
+      s+=`<text x="${(W-R-1)}" y="${(py(i+1)-5).toFixed(1)}" font-size="7.5" fill="#ffe9a8" text-anchor="end">${i+1}着</text>`;
+    }
+    return s;
+  }).join('');
+  return `<div class="mchart"><svg viewBox="0 0 ${W} ${H}" width="100%" preserveAspectRatio="xMidYMid meet">${g}${lines}</svg>
+    <div class="mlegend"><span style="color:#ffe9a8">━ 自家馬</span><span style="color:#f09678">━ 頭馬</span><span style="color:#8fbfa0">━ 其他</span></div></div>`;
+}
+
+function fmtTime(s){
+  if(s<60) return s.toFixed(1);
+  const m=Math.floor(s/60), r=s-m*60;
+  return m+':'+(r<10?'0':'')+r.toFixed(1);
+}
+
+/* ============ §8-5 派彩與獎金 ============ */
+function settleBets(race){
+  const res=race.result, order=res.order, pay=race.payout;
+  const top3=order.slice(0,3);
+  const logs=[];
+  race.bets.forEach(b=>{
+    let hit=false, odds=0;
+    if(b.pool==='win'){
+      if(b.sel[0]===order[0]){ hit=true; odds=pay.win[b.sel[0]]||1.1; }
+    }else if(b.pool==='place'){
+      if(top3.indexOf(b.sel[0])>=0){ hit=true; odds=pay.place[b.sel[0]]||1.1; }
+    }else if(b.pool==='quin'){
+      const a=[b.sel[0],b.sel[1]].sort((x,y)=>x-y).join('-');
+      const c=top3.slice(0,2).sort((x,y)=>x-y).join('-');
+      if(a===c&&b.sel[0]!==b.sel[1]){ hit=true; odds=pay.quin[a]||1.1; }
+    }else if(b.pool==='trio'){
+      const a=[b.sel[0],b.sel[1],b.sel[2]].sort((x,y)=>x-y).join('-');
+      const c=top3.slice(0,3).sort((x,y)=>x-y).join('-');
+      if(a===c){ hit=true; odds=pay.trio[a]||1.1; }
+    }
+    const payout=hit?Math.round(b.amt*odds):0;
+    if(hit){ S.money+=payout; S.stats.betWin+=payout-b.amt; }
+    else { S.stats.betLoss+=b.amt; }
+    logs.push({bet:b,hit:hit,odds:odds,payout:payout});
+  });
+  race.betLogs=logs;
+  return logs;
+}
+function awardPrizes(race){
+  const res=race.result;
+  res.order.forEach((idx,pos)=>{
+    const r=res.runners[idx];
+    if(!r.isMe) return;
+    const h=horseById(r.hid); if(!h) return;
+    h.starts++;
+    S.stats.races++;
+    /* 級別累積：勝-2着-3着-出賽 */
+    h.grec=h.grec||{};
+    const gg=h.grec[race.gid]||(h.grec[race.gid]={s:0,w:0,p:0,t:0});
+    gg.s++;
+    if(pos===0) gg.w++; else if(pos===1) gg.p++; else if(pos===2) gg.t++;
+    let prize=0;
+    if(pos<5) prize=Math.round(race.prize*PRIZE_RATE[pos]/10000)*10000;
+    if(prize){ h.prize+=prize; S.money+=prize; S.stats.prize+=prize; }
+    if(pos===0){
+      h.wins++; S.stats.wins++;
+      if(race.gid==='g1'){ S.stats.g1++; }
+      if(h.rank<8) h.rank++;
+    }else if(pos===1){ h.seconds++; S.stats.seconds++; }
+    else if(pos===2){ h.thirds++; S.stats.thirds++; }
+    h.fatigue=clamp(h.fatigue+ri(18,30),0,100);
+    h.cond=clamp(h.cond-ri(6,14),0,100);
+    h.bred=true;
+    h.history.push({y:race.y,w:race.w,name:race.name,zhName:h.zh||h.name,grade:race.grade,gid:race.gid,pos:pos+1,dist:race.dist,surface:race.surface,prize:prize,time:res.tmap[idx].total,
+      cpos:(res.cpos&&res.cpos[idx])||null, tac:r.tactic});
+    if(h.history.length>80) h.history.shift();
+    // 賽中受傷
+    const risk=0.028+(h.fatigue>70?0.03:0)+(h.age>8?0.02:0);
+    if(!h.injury&&Math.random()<risk){
+      const msg=rollInjury(h);
+      addNews(msg);
+    }
+    // 15 歲上限
+    if(h.age>15&&h.loc==='stable') h.loc='ranch';
+  });
+}
+/** 執行一場賽事（auto=true 表示不播放動畫） */
+function runRace(race,auto){
+  const runners=buildRunners(race);
+  race.runners=runners;
+  race.moneyBefore=S.money;
+  race.payout=buildPayout(runners,race);
+  const res=simulate(race,runners);
+  race.result=res;
+  race.done=true;
+  settleBets(race);
+  awardPrizes(race);
+  race.moneyAfter=S.money;
+  /* コースレコード更新判定 */
+  if(!S.records) S.records={};
+  const kk=recKey(race), t0=race.result.winnerTime;
+  const cur=S.records[kk];
+  race.prevRecord=cur?cur.t:null;
+  if(!cur||t0<cur.t-0.05){
+    const wn=race.result.runners[race.result.order[0]];
+    S.records[kk]={t:Math.round(t0*10)/10,horse:wn.name,y:S.y,w:S.w,grade:race.grade};
+    race.newRecord=true;
+    if(cur) addNews('コースレコード更新：'+race.name+'　'+fmtTime(t0)+'（'+wn.name+'）');
+  }
+  race.courseRecord=S.records[kk].t;
+  save();
+  return race;
+}
+
+/* ============ §9-1 基礎 UI 工具 ============ */
+const $=s=>document.querySelector(s);
+let toastTimer=null;
+function toast(msg){
+  const old=document.querySelector('.toast'); if(old) old.remove();
+  const d=document.createElement('div'); d.className='toast'; d.textContent=msg;
+  document.body.appendChild(d);
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>{ if(d.parentNode) d.remove(); },1800);
+}
+function openModal(title,html){
+  $('#modalTitle').textContent=title;
+  $('#modalBody').innerHTML=html;
+  $('#modalWrap').classList.remove('hidden');
+}
+function closeModal(){ $('#modalWrap').classList.add('hidden'); }
+
+function monthOfWeek(w){ return Math.min(12,Math.ceil(w/4)); }
+function badgeClass(rank){
+  if(rank>=8) return 'g1';
+  if(rank===7) return 'g2';
+  if(rank===6) return 'g3';
+  if(rank===5) return 'op';
+  if(rank===0) return 'new';
+  return 'c';
+}
+function bestStyle(h){
+  return STYLES.map(s=>[s[0],h.apt[s[0]]]).sort((a,b)=>b[1]-a[1])[0][0];
+}
+function statBar(k,h){
+  const v=Math.round(h.st[k]);
+  const col=v>=80?'background:linear-gradient(90deg,#a8801f,#f0d68a)':v>=60?'':'background:linear-gradient(90deg,#7a3f2a,#d08a5a)';
+  return `<div class="stat"><span class="lb">${ST_NAME[k]}</span>`+
+    `<span class="bar"><i style="width:${v}%;${col}"></i></span>`+
+    `<span class="val">${v}<em> ${letter(v)}</em></span></div>`;
+}
+
+/* ============ §9-2 主渲染 ============ */
+/* 導覽列／主按鈕點擊音（只註冊一次） */
+function bindSfxClicks(){
+  const nav=document.getElementById('nav');
+  if(nav&&!nav.dataset.sfx){ nav.dataset.sfx='1'; nav.addEventListener('click',()=>{ SFX.resume(); SFX.click(); }); }
+  const nx=document.getElementById('btnNext');
+  if(nx&&!nx.dataset.sfx){ nx.dataset.sfx='1'; nx.addEventListener('click',()=>SFX.resume()); }
+}
+function renderAll(){
+  const mo=monthOfWeek(S.w), wkInMo=((S.w-1)%4)+1;
+  $('#tbDate').innerHTML=`<b>${S.y}</b>年 ${mo}月 第${wkInMo}週`;
+  $('#tbMoney').innerHTML=`${yen(S.money)}<small>總資金</small>`;
+  const lb=document.getElementById('btnLang'); if(lb) lb.textContent=(S.lang==='zh'?'中':'日');
+  const sb=document.getElementById('btnSfx'); if(sb) sb.textContent=(S.sound===false?'🔇':'🔊');
+  document.querySelectorAll('#nav button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.tab===UI.tab);
+  });
+  const v=$('#view');
+  if(UI.tab==='stable') v.innerHTML=stableHTML();
+  else if(UI.tab==='ranch') v.innerHTML=ranchHTML();
+  else if(UI.tab==='races') v.innerHTML=racesHTML();
+  else if(UI.tab==='market') v.innerHTML=marketHTML();
+  else v.innerHTML=recordsHTML();
+  v.scrollTop=0;
+  drawSilkMini();
+}
+
+/** 紀錄頁的迷你綵衣預覽（避免空白方塊） */
+function drawSilkMini(){
+  const cv=document.getElementById('silkMini');
+  if(!cv||!S) return;
+  const g=cv.getContext('2d');
+  g.clearRect(0,0,cv.width,cv.height);
+  g.fillStyle='#0a1f14'; g.fillRect(0,0,cv.width,cv.height);
+  const d=S.silk||defaultSilk();
+  [0,2,4,6,3].forEach((w,i)=>{
+    g.save(); g.translate(26+i*44,48); g.scale(0.62,0.62);
+    drawHorse(g,0,0,30,WAKU[w%WAKU.length],d,i+1,0.7+w,false);
+    g.restore();
+  });
+}
+
+/* ============ §9-3 馬房 ============ */
+function stableHTML(){
+  const list=stableHorses();
+  let h='<div class="sec">馬房 '+list.length+' 匹</div>';
+  h+=`<div class="card" style="padding:7px 9px">
+    <div class="sub" style="margin-bottom:6px">副練馬師（AI）：依疲勞、狀態、能力缺口與賽事契合度，逐匹提供操練與出賽建議</div>
+    ${aiWeekSummary()}
+    <div class="btns">
+      <button class="sm gold" onclick="aiTrainAll(false)">補未設定馬匹</button>
+      <button class="sm" onclick="aiTrainAll(true)">全部重新編排</button>
+    </div></div>`;
+  if(!list.length){
+    h+='<div class="empty">馬房空無一馬。<br>到「市場」購入，或把牧場的馬匹移回馬房。</div>';
+    return h;
+  }
+  list.forEach(x=>{ h+=stableCard(x); });
+  return h;
+}
+/** 副練建議區塊：操練＋出賽（賽事／騎手／跑法）＋一鍵套用 */
+function adviceHTML(h){
+  const a=aiAdvice(h);
+  const tr=TRAINING[a.train]||TRAINING.rest;
+  const raceLine=a.race
+    ? `<b>出賽</b> ${a.race.name}｜${SURF_NAME[a.race.surface]} ${a.race.dist}m<span class="ag">${a.race.grade}</span><br>
+       <span class="why">${a.note}｜騎手 ${jockeyLabel(a.jockey)}</span>`
+    : `<b>出賽</b> —　<span class="why">${a.note}</span>`;
+  return `<div class="ai">
+    <div class="ait">副練建議</div>
+    <div class="air"><b>操練</b> ${tr.name}<br><span class="why">${a.trainWhy}</span>
+      <button class="xs gold" onclick="applyAdviceTrain('${h.id}')">採用</button></div>
+    <div class="air">${raceLine}
+      ${a.race?`<button class="xs gold" onclick="applyAdviceRace('${h.id}')">照此報名</button>`:''}</div>
+  </div>`;
+}
+function stableCard(h){
+  const inj=h.injury?`<span class="tag bad">${h.injury.name}・剩${h.injury.weeks}週</span>`:'';
+  /* 本週可報名場數：讓玩家一眼知道為何「報唔到」 */
+  const canN=(S.races||[]).filter(r=>canEnter(h,r)).length;
+  const avail=h.injury?'':(canN?`<span class="tag good">本週可報 ${canN} 場</span>`:`<span class="tag warn">本週無適賽／需休養</span>`);
+  const fat=h.fatigue>=70?`<span class="tag bad">疲勞 ${Math.round(h.fatigue)}</span>`
+    :h.fatigue>=45?`<span class="tag warn">疲勞 ${Math.round(h.fatigue)}</span>`
+    :`<span class="tag">疲勞 ${Math.round(h.fatigue)}</span>`;
+  const cond=`<span class="tag">狀態 ${Math.round(h.cond)}</span>`;
+  let t='';
+  Object.keys(TRAINING).forEach(k=>{
+    t+=`<button class="xs ${h.train===k?'gold':'ghost'}" onclick="setTrain('${h.id}','${k}')">${TRAINING[k].name.replace('・','／')}</button>`;
+  });
+  return `<div class="card hl">
+    <div class="row" style="align-items:center;gap:9px">
+      ${horseFace(h,54)}
+      <div style="flex:1;min-width:0">
+      <div class="nm">${nm(h)}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span></div>
+      </div>
+      <span class="badge b-${classBadge(h)}">${classLabel(h)}</span>
+    </div>
+    <div class="row wrap" style="gap:4px;margin:6px 0 6px">${inj}${avail}${fat}${cond}<span class="tag">${h.growth}</span></div>
+    ${ST_KEYS.map(k=>statBar(k,h)).join('')}
+    <div class="stat"><span class="lb">疲勞</span>
+      <span class="bar"><i style="width:${Math.round(h.fatigue)}%;background:linear-gradient(90deg,#4a7a2a,#e0b050)"></i></span>
+      <span class="val">${Math.round(h.fatigue)}</span></div>
+    <div class="row wrap" style="gap:4px;margin-top:6px">
+      <span class="tag">草${h.apt.turf}</span><span class="tag">泥${h.apt.dirt}</span>
+      <span class="tag">短${h.apt.short}</span><span class="tag">中${h.apt.mid}</span><span class="tag">長${h.apt.long}</span>
+    </div>
+    <div class="row wrap" style="gap:4px;margin-top:4px">
+      <span class="tag on">${STYLE_NAME[bestStyle(h)]}得意</span>
+      <span class="tag">${h.starts}戰${h.wins}勝</span>
+      <span class="tag">${yen(h.prize)}</span>
+    </div>
+    <div class="hr"></div>
+    ${adviceHTML(h)}
+    <div class="sub" style="margin-top:6px">本週操練${h.trainW===S.absWeek?'　<span class="tag on">已設定</span>':''}（${h.injury?'療養中，無法操練':'選擇後按「下一週」執行'}）</div>
+    <div class="row wrap" style="gap:4px;margin-top:4px">${t}</div>
+    <div class="btns">
+      <button class="primary sm" onclick="gotoEnter('${h.id}')">出賽報名</button>
+      <button class="sm" onclick="openHorse('${h.id}')">戰績</button>
+      <button class="sm" onclick="openRename('${h.id}')">改名</button>
+      <button class="sm ghost" onclick="openRanchMove('${h.id}')">移往牧場</button>
+      <button class="sm red" onclick="sellHorse(horseById('${h.id}'))">出售</button>
+    </div>
+  </div>`;
+}
+function setTrain(hid,k){
+  const h=horseById(hid); if(!h) return;
+  h.train=k; h.trainW=S.absWeek; save(); renderAll();
+  toast(`${nm(h)}：本週「${TRAINING[k].name}」`);
+}
+
+/** 副練週報：幾匹建議出賽、幾匹留廄 */
+function aiWeekSummary(){
+  const list=stableHorses();
+  if(!list.length) return '';
+  let go=0;
+  list.forEach(h=>{ if(aiAdvice(h).race) go++; });
+  return `<div class="row wrap" style="gap:4px;margin-bottom:6px">
+    <span class="tag good">建議出賽 ${go} 匹</span>
+    <span class="tag">留廄操練 ${list.length-go} 匹</span></div>`;
+}
+/* ---- AI 副練：自動編排操練 ---- */
+function aiPickTraining(h){
+  if(h.injury) return 'rest';
+  if(h.fatigue>=68||h.cond<45) return 'rest';
+  if(h.fatigue>=52||h.cond<62) return 'walk';
+  const s2=h.st;
+  if(s2.po<=s2.sp-9||s2.gu<=s2.st-9) return Math.random()<0.45?'hill':(h.apt.dirt>h.apt.turf+8?'dirt':'turf');
+  if(h.apt.dirt>h.apt.turf+12) return 'dirt';
+  if(h.apt.turf>h.apt.dirt+12) return 'turf';
+  if(h.fatigue<26&&Math.random()<0.28) return 'hill';
+  const low=ST_KEYS.slice().sort((a,b)=>h.st[a]-h.st[b])[0];
+  if(low==='st') return 'dirt';
+  if(low==='po'||low==='gu') return 'hill';
+  return 'turf';
+}
+/** force=true：全部重排；false：只補「本週尚未由玩家設定」的馬匹 */
+function aiTrainAll(force){
+  let n=0;
+  stableHorses().forEach(h=>{
+    if(h.trainW===S.absWeek&&!force) return;
+    h.train=aiPickTraining(h);
+    h.trainW=S.absWeek;
+    n++;
+  });
+  save(); renderAll();
+  toast(n?`副練已安排 ${n} 匹馬的操練`:'所有馬匹本週已設定');
+}
+/* ---- AI 副練：逐匹「操練＋出賽」建議 ---- */
+/** 操練建議（附理由）：回傳 {key, why} */
+function aiAdviceTrain(h){
+  if(h.injury) return {key:'rest', why:`${h.injury.name}療養中（剩 ${Math.max(1,h.injury.weeks||0)} 週）`};
+  if(h.fatigue>=68) return {key:'rest', why:`疲勞 ${Math.round(h.fatigue)}，先放牧降疲勞`};
+  if(h.cond<45) return {key:'walk', why:`狀態 ${Math.round(h.cond)} 偏低，散步調整`};
+  if(h.fatigue>=52) return {key:'walk', why:`疲勞 ${Math.round(h.fatigue)}，散步維持狀態`};
+  const low=ST_KEYS.slice().sort((a,b)=>h.st[a]-h.st[b])[0];
+  const lv=Math.round(h.st[low]);
+  if(h.age>=8&&h.st.co<60) return {key:'walk', why:`高齡且體質 ${Math.round(h.st.co)}，避免高風險操練`};
+  if(low==='sp') return {key:'turf', why:`速度最低（${lv}），草地快跳補速度`};
+  if(low==='st') return {key:'dirt', why:`耐力最低（${lv}），泥地長途練氣量`};
+  if(low==='co') return {key:'walk', why:`體質最低（${lv}），散步養體`};
+  if(h.fatigue<26) return {key:'hill', why:`${ST_NAME[low]}偏低（${lv}），坂路衝刺補爆發與根性`};
+  if(h.apt.dirt>h.apt.turf+12) return {key:'dirt', why:'泥地適性佳，長途打底'};
+  return {key:'turf', why:`${ST_NAME[low]}為短板（${lv}），草地快跳`};
+}
+/** 賽事契合度：距離／場地／跑法適性＋獎金，扣除級別難度 */
+function raceFit(h,r){
+  const band=distClass(r.dist);
+  const aptD=h.apt[band]||50;
+  const aptS=h.apt[r.surface==='dirt'?'dirt':'turf']||50;
+  const aptT=h.apt[bestStyle(h)]||50;
+  const g=gradeById(r.gid)||{rmin:0,rmax:0};
+  const diff=((g.rmin+g.rmax)/2)*4.2;
+  const bonus=Math.min(20,r.prize/14000000*2);
+  const fit=Math.min(aptD,aptS);            /* 距離與場地都要合，短板主導 */
+  return aptD*0.26+aptS*0.26+fit*0.30+aptT*0.10+bonus*0.6-diff;
+}
+/** 本週最適合的賽事（已過濾資格、疲勞、傷患） */
+function aiBestRace(h){
+  const list=(S.races||[]).filter(r=>canEnter(h,r));
+  let best=null;
+  list.forEach(r=>{ const sc=raceFit(h,r); if(!best||sc>best.sc) best={r:r,sc:sc}; });
+  return best;
+}
+/** 建議騎手：能力＋跑法配合＋減磅，並考慮費用 */
+function aiJockey(h,tac){
+  let best=null;
+  JOCKEYS.forEach(j=>{
+    let sc=j.ab+(j.style===tac?6:0)+(j.allow?4:0)-j.fee/50000+(j.own?7:0);
+    if(!best||sc>best.sc) best={j:j,sc:sc};
+  });
+  return best?best.j:MY_APPRENTICE;
+}
+/** 完整建議：操練＋出賽（賽事／騎手／跑法＋注意事項） */
+function aiAdvice(h){
+  const tr=aiAdviceTrain(h);
+  const tac=bestStyle(h);
+  const best=aiBestRace(h);
+  const out={train:tr.key, trainWhy:tr.why, tactic:tac, race:null, jockey:null, note:''};
+  if(best){
+    out.race=best.r;
+    out.jockey=aiJockey(h,tac);
+    const band=distClass(best.r.dist);
+    out.note=`${SURF_NAME[best.r.surface]}${best.r.dist}m・${STYLE_NAME[tac]}・${DIST_NAME[band]}適性 ${Math.round(h.apt[band]||50)}`;
+    const sApt=h.apt[best.r.surface==='dirt'?'dirt':'turf']||50;
+    if(sApt<55) out.note+=`・場地適性 ${Math.round(sApt)} 偏低`;
+    const g=gradeById(best.r.gid)||{};
+    if((best.r.gid==='g1'||best.r.gid==='g2'||best.r.gid==='g3')&&(h.wins||0)<3) out.note+='・格上挑戦，對手較強';
+  }else{
+    out.note='本週無合適賽事，專心操練（或休息）';
+  }
+  return out;
+}
+function applyAdviceTrain(hid){
+  const h=horseById(hid); if(!h) return;
+  const a=aiAdviceTrain(h);
+  h.train=a.key; h.trainW=S.absWeek; save(); renderAll();
+  toast(`${nm(h)}：副練安排「${TRAINING[a.key].name}」`);
+}
+function applyAdviceRace(hid){
+  const h=horseById(hid); if(!h) return;
+  const a=aiAdvice(h);
+  if(!a.race){ toast('本週沒有合適賽事，先操練或休養'); return; }
+  openEnter(a.race.id);
+  const sel=document.getElementById('selHorse');
+  if(sel) sel.value=hid;
+  const jr=document.querySelector(`input[name=jk][value="${a.jockey.id}"]`); if(jr) jr.checked=true;
+  const tr=document.querySelector(`input[name=tac][value="${a.tactic}"]`); if(tr) tr.checked=true;
+}
+function gotoEnter(hid){
+  UI.tab='races'; UI.detailId=null; renderAll();
+  toast('請在賽事列表中選擇級別相符的賽事');
+}
+
+/* ============ §9-4 牧場 ============ */
+function ranchHTML(){
+  const all=ranchHorses();
+  const mares=all.filter(h=>h.sex==='牝'&&h.age>=3);
+  const studs=all.filter(h=>h.sex==='牡'&&h.stud);
+  const foals=all.filter(h=>h.age<2);
+  const others=all.filter(h=>h.sex==='牡'&&!h.stud&&h.age>=2);
+  let h='<div class="sec">繁殖牝馬 '+mares.length+' 匹</div>';
+  if(!mares.length) h+='<div class="empty">牧場暫無繁殖牝馬</div>';
+  mares.forEach(m=>{ h+=mareCard(m); });
+
+  h+='<div class="sec">種牡馬 '+studs.length+' 匹</div>';
+  if(!studs.length) h+='<div class="empty">尚無種牡馬（退役雄馬移入牧場即可成為種牡馬）</div>';
+  studs.forEach(s=>{ h+=studCard(s); });
+
+  h+='<div class="sec">幼駒 '+foals.length+' 匹</div>';
+  if(!foals.length) h+='<div class="empty">暫無幼駒。讓牝馬配種後約 20 週即可產駒。</div>';
+  foals.forEach(f=>{ h+=foalCard(f); });
+
+  if(others.length){
+    h+='<div class="sec">其他牧場馬</div>';
+    others.forEach(o=>{ h+=`<div class="card"><div class="row"><div class="nm">${nm(o)}<small>${o.sex} ${o.age}歲</small></div><div class="sp"></div>
+      <button class="xs" onclick="openStudSet('${o.id}')">設為種牡馬</button></div></div>`; });
+  }
+  return h;
+}
+function pregBar(m){
+  if(!m.preg) return '';
+  const p=Math.round((1-m.preg.weeks/m.preg.total)*100);
+  return `<div class="stat" style="margin-top:5px"><span class="lb">懷孕</span>
+    <span class="bar"><i style="width:${p}%;background:linear-gradient(90deg,#7a5aa8,#d0a8f0)"></i></span>
+    <span class="val">${m.preg.weeks}週</span></div>
+    <div class="sub">父：${m.preg.name}</div>`;
+}
+function mareCard(m){
+  return `<div class="card">
+    <div class="row" style="gap:9px">${horseFace(m,46)}
+      <div style="flex:1;min-width:0"><div class="nm">${nm(m)}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(m)}<span class="tag">牝${m.age}歲</span><span class="tag">${markText(m)}</span></div></div>
+      <span class="badge b-${classBadge(m)}">${classLabel(m)}</span></div>
+    <div class="sub" style="margin:4px 0 5px">${m.growth}｜能力 ${Math.round(horseRating(m))}｜${m.starts}戰${m.wins}勝</div>
+    <div class="row wrap" style="gap:4px"><span class="tag">草${m.apt.turf}</span><span class="tag">泥${m.apt.dirt}</span>
+      <span class="tag">短${m.apt.short}</span><span class="tag">中${m.apt.mid}</span><span class="tag">長${m.apt.long}</span></div>
+    ${pregBar(m)}
+    <div class="btns">
+      <button class="gold sm" onclick="openBreed('${m.id}')" ${m.preg?'disabled':''}>${m.preg?'懷孕中':'配種'}</button>
+      <button class="sm" onclick="openRename('${m.id}')">改名</button>
+      <button class="sm ghost" onclick="moveToStable(horseById('${m.id}'))">移回馬房</button>
+      <button class="sm red" onclick="sellHorse(horseById('${m.id}'))">出售</button>
+    </div>
+  </div>`;
+}
+function studCard(s){
+  return `<div class="card">
+    <div class="row" style="gap:9px">${horseFace(s,46)}
+      <div style="flex:1;min-width:0"><div class="nm">${nm(s)}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(s)}<span class="tag">牡${s.age}歲</span><span class="tag">${markText(s)}</span></div></div>
+      <span class="tag gold">配種費 ${yen(s.studFee)}</span></div>
+    <div class="sub" style="margin:4px 0 5px">能力 ${Math.round(horseRating(s))}｜${s.growth}｜每週有機會接到外部配種</div>
+    <div class="btns"><button class="sm" onclick="openStudSet('${s.id}')">設定配種費</button>
+      <button class="sm ghost" onclick="openRename('${s.id}')">改名</button>
+      <button class="sm ghost" onclick="moveToStable(horseById('${s.id}'))">復出競賽</button></div>
+  </div>`;
+}
+function foalCard(f){
+  const pot=f.pot||f.st;
+  const pct=Math.round((f.st.sp+ f.st.st+f.st.po+f.st.gu+f.st.co)/ (pot.sp+pot.st+pot.po+pot.gu+pot.co)*100);
+  return `<div class="card">
+    <div class="row" style="gap:9px">${horseFace(f,46)}
+      <div style="flex:1;min-width:0"><div class="nm">${nm(f)}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(f)}<span class="tag">${f.sex}${f.age}歲</span><span class="tag">${markText(f)}</span></div></div>
+      <span class="tag">育成 ${clamp(pct,0,100)}%</span></div>
+    <div class="sub" style="margin:3px 0 4px">${f.memo||'牧場育成中'}</div>
+    <div class="sub">血統：父 ${f.ped.sire}｜母 ${f.ped.dam}｜母父 ${f.ped.damSire}</div>
+    <div class="btns"><button class="sm" onclick="openRename('${f.id}')">改名</button>
+      <button class="sm ghost" onclick="moveToStable(horseById('${f.id}'))">移入馬房</button></div>
+  </div>`;
+}
+function openStudSet(hid){
+  const h=horseById(hid);
+  openModal('設定種牡馬配種費', `
+    <div class="sub">${h.name}（${h.age}歲・能力 ${Math.round(horseRating(h))}）</div>
+    <div class="lbl">每次配種費（日圓）</div>
+    <input type="number" id="feeInput" value="${h.studFee||Math.round(horseRating(h)*20000)}" step="10000">
+    <div class="btns"><button onclick="closeModal()">取消</button>
+      <button class="gold" onclick="confirmStudSet('${h.id}')">確定</button></div>`);
+}
+function confirmStudSet(hid){
+  const h=horseById(hid);
+  const v=Math.max(0,parseInt($('#feeInput').value||0,10));
+  h.stud=true; h.studFee=v; h.loc='ranch';
+  save(); closeModal(); renderAll();
+  toast(`已設為種牡馬，配種費 ${yen(v)}`);
+}
+function openRanchMove(hid){
+  const h=horseById(hid);
+  if(confirm(`將「${h.name}」移往牧場？`)){
+    h.loc='ranch';
+    if(h.sex==='牡'&&h.rank>=4&&!h.stud){ h.stud=true; h.studFee=Math.round(horseRating(h)*20000/10000)*10000; }
+    save(); renderAll(); toast(`${h.name} 已移往牧場`);
+  }
+}
+
+/* ============ §9-5 配種彈窗 ============ */
+function openBreed(mid){
+  const m=horseById(mid);
+  if(!m){ return; }
+  if(m.preg){ toast('此牝馬已懷孕'); return; }
+  let html=`<div class="sub" style="margin-bottom:8px">牝馬：${m.name}（${m.age}歲・能力 ${Math.round(horseRating(m))}）<br>懷孕期 ${GESTATION} 週</div>`;
+  const own=stallionsAtRanch().filter(s=>s.id!==m.id);
+  html+='<div class="sec">自家種牡馬（免費）</div>';
+  if(!own.length) html+='<div class="empty">牧場沒有可用的自家種牡馬</div>';
+  own.forEach(s=>{
+    html+=`<div class="card"><div class="row"><div class="nm">${s.name}</div><div class="sp"></div>
+      <button class="gold sm" onclick="breedOwn('${m.id}','${s.id}')">配種</button></div>
+      <div class="sub">能力 ${Math.round(horseRating(s))}｜${s.growth}｜${STYLE_NAME[bestStyle(s)]}得意</div></div>`;
+  });
+  html+='<div class="sec">市場種牡馬（付費）</div>';
+  SIRE_MARKET.forEach(s=>{
+    html+=`<div class="card"><div class="row"><div class="nm">${s.name}</div><div class="sp"></div>
+      <button class="gold sm" onclick="breedMarket('${m.id}','${s.id}')">${yen(s.fee)}</button></div>
+      <div class="sub">能力 ${Math.round(horseRating(s))}｜${s.growth}｜${s.note}</div></div>`;
+  });
+  html+='<div class="btns" style="margin-top:10px"><button onclick="closeModal()">取消</button></div>';
+  openModal('配種', html);
+}
+function breedOwn(mid,sid){
+  const m=horseById(mid), s=horseById(sid);
+  if(!m||!s) return;
+  if(doBreed(m,{name:s.name,st:s.st,apt:s.apt,growth:s.growth,ped:s.ped,id:s.id},0)){
+    closeModal(); toast(`${m.name} 與 ${s.name} 配種成功`);
+  }
+}
+function breedMarket(mid,sid){
+  const m=horseById(mid), s=SIRE_MARKET.find(x=>x.id===sid);
+  if(!m||!s) return;
+  if(S.money<s.fee){ toast('資金不足支付配種費'); return; }
+  if(doBreed(m,{name:s.name,st:s.st,apt:s.apt,growth:s.growth,ped:{sire:s.name,dam:'市場血統',sireSire:'不明',sireDam:'不明'},id:s.id},s.fee)){
+    closeModal(); toast(`${m.name} 與 ${s.name} 配種成功（-${yen(s.fee)}）`);
+  }
+}
+
+/* ---- 馬匹詳細資料 ---- */
+function openHorse(hid){
+  const h=H(hid); if(!h) return;
+  const jname=id=>jockeyById(id).name;
+  let html=`<div class="row" style="gap:10px;align-items:flex-start;margin-bottom:8px">
+    ${horseFace(h,84,'big')}
+    <div style="flex:1;min-width:0">
+      <div class="nm" style="font-size:17px">${nm(h)}</div>
+      <div class="sub" style="margin-top:4px">${h.sex} ${h.age}歲｜${h.growth}｜${h.loc==='stable'?'馬房':(h.preg?'牧場（懷孕中）':'牧場')}</div>
+      <div class="row wrap" style="gap:3px;margin-top:5px">${coatTag(h)}<span class="tag">${markText(h)}</span><span class="tag">能力 ${Math.round(horseRating(h))}</span></div>
+    </div></div>`;
+  html+=`<div class="kv"><span>毛色／性別</span><span>${h.coat||'鹿毛'}／${h.sex}（${h.age}歲）</span></div>`;
+  html+=`<div class="kv"><span>特徵</span><span>${markText(h)}</span></div>`;
+  html+=`<div class="kv"><span>戰績</span><span>${h.starts}戰 ${h.wins}勝（2着${h.seconds}／3着${h.thirds}）</span></div>`;
+  html+=`<div class="kv"><span>累計賞金</span><span>${yen(h.prize)}</span></div>`;
+  { const gname={g1:'G1',g2:'G2',g3:'G3',op:'OP',c3:'3勝',c2:'2勝',c1:'1勝',maiden:'未勝利',new:'新馬'};
+    const gord=['g1','g2','g3','op','c3','c2','c1','maiden','new'];
+    const gr=gord.filter(k=>h.grec&&h.grec[k]&&h.grec[k].s)
+      .map(k=>{const x=h.grec[k];return `<span class="gtag ${k}">${gname[k]} ${x.w}-${x.p}-${x.t}-${x.s}</span>`;});
+    if(gr.length) html+=`<div class="kv" style="align-items:flex-start"><span>級際賽績</span><span class="gres">${gr.join('')}</span></div>`;
+  }
+  html+=`<div class="kv"><span>狀態</span><span>疲勞 ${Math.round(h.fatigue)}／狀態 ${Math.round(h.cond)}${h.injury?'／'+h.injury.name:''}</span></div>`;
+  html+='<div class="sec">能力</div>'+ST_KEYS.map(k=>statBar(k,h)).join('');
+  html+='<div class="sec">適性</div><div class="row wrap" style="gap:4px">'+
+    `<span class="tag">草地 ${h.apt.turf}</span><span class="tag">泥地 ${h.apt.dirt}</span>`+
+    `<span class="tag">短 ${h.apt.short}</span><span class="tag">中 ${h.apt.mid}</span><span class="tag">長 ${h.apt.long}</span>`+
+    STYLES.map(st=>`<span class="tag">${st[1]} ${h.apt[st[0]]}</span>`).join('')+
+    '</div>';
+  html+=`<div class="sec">血統</div><div class="card" style="font-size:11px;line-height:1.7">
+    父：${h.ped.sire}<br>母：${h.ped.dam}<br>
+    父父：${h.ped.sireSire||'不明'}<br>父母：${h.ped.sireDam||'不明'}<br>
+    母父：${h.ped.damSire||'不明'}<br>母母：${h.ped.damDam||'不明'}</div>`;
+  html+=`<div class="sec">出走紀錄（近 20 場）</div>`;
+  if(!h.history.length) html+='<div class="empty">尚未出賽</div>';
+  else{
+    html+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>年月</th><th>賽事</th><th class="num">時間</th><th class="num">着順</th><th class="num">賞金</th></tr>';
+    h.history.slice().reverse().slice(0,20).forEach(r=>{
+      html+=`<tr><td class="sub">${r.y}/${monthOfWeek(r.w)}</td><td>${r.name}<div class="sub">${r.dist}m${r.cpos?`｜${tacticName(r.tac)} ${r.cpos.join('-')}`:''}</div></td>
+        <td class="num mono">${r.time?fmtTime(r.time):'—'}</td>
+        <td class="num" style="color:${r.pos===1?'#ffe9a8':'#cfe4d5'}">${r.pos}着</td><td class="num">${r.prize?wan(r.prize):'—'}</td></tr>`;
+    });
+    html+='</table></div>';
+  }
+  html+='<div class="btns" style="margin-top:10px"><button class="primary" onclick="closeModal()">關閉</button></div>';
+  openModal(nm(h), html);
+}
+
+/* ============ §9-6 賽事列表 ============ */
+function gradeBadge(gid){
+  const m={g1:'g1',g2:'g2',g3:'g3',op:'op',new:'new'};
+  return m[gid]||'c';
+}
+function racesHTML(){
+  if(UI.detailId){
+    const r=S.races.find(x=>x.id===UI.detailId);
+    if(r) return raceDetailHTML(r);
+    UI.detailId=null;
+  }
+  const mo=monthOfWeek(S.w), wk=((S.w-1)%4)+1;
+  const venues=[];
+  S.races.forEach(r=>{ if(venues.indexOf(r.course)<0) venues.push(r.course); });
+  let h=`<div class="sec">${S.y}年 ${mo}月 第${wk}週 賽事</div>`;
+  h+=`<div class="sub" style="text-align:center;margin:-4px 0 8px">本週開催：${venues.join('・')}（${S.races.length} 場）</div>`;
+  if(!S.races.length) return h+'<div class="empty">本週沒有賽事</div>';
+  S.races.forEach(r=>{
+    const mine=r.entries.length;
+    h+=`<div class="card ${mine?'hl':''}" onclick="openRace('${r.id}')">
+      <div class="row">
+        <span class="badge b-${gradeBadge(r.gid)}">${r.grade}</span>
+        <div class="nm" style="font-size:13px">${r.name}</div>
+        <div class="sp"></div>
+        <span class="sub">${SURF_NAME[r.surface]} ${r.dist}m</span>
+      </div>
+      ${raceCondTag(r)?`<div class="row" style="margin-top:4px">${raceCondTag(r)}</div>`:''}
+      <div class="row" style="margin-top:5px">
+        <span class="sub">1着 ${yen(Math.round(r.prize*0.55))}｜報名費 ${yen(r.fee)}</span>
+        <div class="sp"></div>
+        ${mine?`<span class="tag gold">自家馬 ${mine}匹</span>`:''}
+        ${r.done?'<span class="tag">已完賽</span>':'<span class="tag on">未開跑</span>'}
+      </div>
+    </div>`;
+  });
+  h+='<div class="sub" style="margin-top:6px;text-align:center">點擊賽事 → 投注／報名／開跑</div>';
+  return h;
+}
+function openRace(id){
+  UI.detailId=id; UI.betSel=[]; UI.betPool='win';
+  renderAll();
+}
+function backRaceList(){
+  UI.detailId=null; UI.betSel=[]; renderAll();
+}
+
+/* ============ §9-7 賽事詳情 ============ */
+/* ---- 賽前狀態符號：◎ 絕好／○ 好／△ 普通／▲ 稍差 ---- */
+function condSym(c){ return c>=96?'◎':c>=88?'○':c>=74?'△':'▲'; }
+function condCls(c){ return c>=96?'c-s':c>=88?'c-a':c>=74?'c-b':'c-c'; }
+function condWord(c){ return c>=96?'絕好':c>=88?'良好':c>=74?'普通':'稍差'; }
+
+function raceDetailHTML(r){
+  const g=gradeById(r.gid);
+  let h=`<div class="row" style="margin-bottom:8px">
+    <button class="sm ghost" onclick="backRaceList()">← 返回</button><div class="sp"></div>
+    <span class="sub">${r.y}年 ${monthOfWeek(r.w)}月｜${r.course} ${courseOf(r).label}<br>${SURF_NAME[r.surface]} ${r.dist}m（一圈 ${courseOf(r).lap}m）</span></div>`;
+  h+=`<div class="card hl">
+    <div class="row"><span class="badge b-${gradeBadge(r.gid)}">${r.grade}</span>
+      <div class="nm">${r.name}</div></div>
+    <div class="row wrap" style="margin-top:4px;gap:4px">${raceCondTag(r)}<span class="tag">${SURF_NAME[r.surface]} ${r.dist}m</span></div>
+    <div class="row" style="margin-top:5px"><span class="sub">1着 ${yen(Math.round(r.prize*0.55))}｜報名費 ${yen(r.fee)}｜${g.desc}</span></div>
+    <div class="row" style="margin-top:4px"><span class="sub mono" style="font-size:10.5px">コースレコード ${fmtTime((courseRecord(r)||{t:recordTime(r.course,r.dist,r.surface)}).t)}${courseRecord(r)?'（'+courseRecord(r).y+' '+courseRecord(r).horse+'）':''}　基準速度 ${baseSpeed(r.dist).toFixed(2)} m/s</span></div>
+  </div>`;
+
+  if(r.done) return h+resultHTML(r)+`<div class="btns"><button class="primary" onclick="startRaceView('${r.id}')">重播賽事</button><button onclick="backRaceList()">返回列表</button></div>`;
+
+  /* --- 出走名單 --- */
+  const runners=buildRunners(r);
+  const pay=buildPayout(runners,r);
+  const need={win:1,place:1,quin:2,trio:3}[UI.betPool];
+  h+='<div class="sec">出走馬（'+runners.length+' 匹）</div>';
+  h+='<div class="card" style="padding:4px 6px">';
+  runners.forEach((run,i)=>{
+    const j=jockeyById(run.jid);
+    const sel=UI.betSel.indexOf(i)>=0;
+    h+=`<div class="run ${sel?'sel':''} ${run.isMe?'me':''}" onclick="tapRunner(${i})">
+      <span class="waku" style="background:${WAKU[i%WAKU.length]};color:${wakuText(i%8)};border-color:${run.isMe?'#c9a54a':'#2a5a3c'}">${i+1}</span>
+      <span><span class="rn">${nm(run)}${run.isMe?' ★':''}</span><br>
+        <span class="rj">${j.name}｜${STYLE_NAME[run.tactic]}${j.allow?'｜▲'+j.allow+'kg':''}</span></span>
+      <span class="cdbox"><b class="${condCls(run.cond)}">${condSym(run.cond)}</b><i>疲${Math.round(run.fatigue)}</i></span>
+      <span class="ro">${pay.win[i].toFixed(1)}</span>
+    </div>`;
+  });
+  h+='</div>';
+  h+='<div class="sub" style="margin:-4px 4px 6px;line-height:1.5">狀態 <b class="c-s">◎</b>絕好 <b class="c-a">○</b>良好 <b class="c-b">△</b>普通 <b class="c-c">▲</b>稍差｜疲＝疲勞值｜右欄＝獨贏賠率</div>';
+
+  /* --- 我的參賽 --- */
+  if(r.entries.length){
+    h+='<div class="sec">已報名</div>';
+    r.entries.forEach(e=>{
+      const hh=H(e.hid), j=jockeyById(e.jid);
+      if(!hh) return;
+      h+=`<div class="card" style="padding:7px 9px"><div class="row">
+        <div class="nm" style="font-size:12px">${nm(hh)}</div><div class="sp"></div>
+        <span class="sub">${jockeyLabel(j)}／${STYLE_NAME[e.tactic]}</span>
+        <span class="cdbox" style="flex-direction:row;gap:2px;align-items:center"><b class="${condCls(hh.cond)}">${condSym(hh.cond)}</b><i>疲${Math.round(hh.fatigue)}</i></span>
+        <button class="xs red" onclick="cancelEntry('${r.id}','${hh.id}')">取消</button></div></div>`;
+    });
+  }
+
+  /* --- 投注 --- */
+  h+='<div class="sec">投注</div>';
+  h+='<div class="card">';
+  h+='<div class="row wrap" style="gap:5px">';
+  [['win','獨贏'],['place','位置'],['quin','連贏'],['trio','單T']].forEach(p=>{
+    h+=`<button class="xs ${UI.betPool===p[0]?'gold':'ghost'}" onclick="setPool('${p[0]}')">${p[1]}</button>`;
+  });
+  h+='</div>';
+  h+=`<div class="sub" style="margin:6px 0 3px">已選：${UI.betSel.length?UI.betSel.map(i=>i+1).join(' - '):'（點上方馬匹選擇）'}｜需選 ${need} 匹</div>`;
+  h+=`<div class="row" style="gap:6px;margin-top:6px">
+    <input type="number" id="betAmt" value="${UI.betAmt}" step="10000" style="flex:1">
+    <button class="gold" onclick="placeBet('${r.id}')">加入投注</button></div>`;
+  h+='<div class="row wrap" style="gap:5px;margin-top:5px">';
+  [100000,500000,1000000,5000000].forEach(a=>{
+    h+=`<button class="xs ghost" onclick="setAmt(${a})">${wan(a)}</button>`;
+  });
+  h+='<button class="xs ghost" onclick="setAmt(Math.max(10000,Math.floor(S.money/10000)*10000))">全押</button>';
+  h+='</div>';
+
+  if(r.bets.length){
+    h+='<div class="hr"></div>';
+    r.bets.forEach((b,bi)=>{
+      const names=b.sel.map(i=>i+1+'番').join('、');
+      const label={win:'獨贏',place:'位置',quin:'連贏',trio:'單T'}[b.pool];
+      let odds=0;
+      if(b.pool==='win') odds=pay.win[b.sel[0]]||0;
+      else if(b.pool==='place') odds=pay.place[b.sel[0]]||0;
+      else if(b.pool==='quin') odds=pay.quin[[Math.min(b.sel[0],b.sel[1]),Math.max(b.sel[0],b.sel[1])].join('-')]||0;
+      else odds=pay.trio[b.sel.slice().sort((x,y)=>x-y).join('-')]||0;
+      h+=`<div class="pay-row"><span>${label} ${names} ${yen(b.amt)}</span>
+        <span><b>${odds?odds.toFixed(1)+'倍':'-'}</b>
+        <button class="xs red" style="margin-left:6px" onclick="delBet('${r.id}',${bi})">×</button></span></div>`;
+    });
+    h+=`<div class="sub" style="text-align:right;margin-top:4px">投注總額 ${yen(r.bets.reduce((a,b)=>a+b.amt,0))}</div>`;
+  }
+  h+='</div>';
+
+  /* --- 操作 --- */
+  h+='<div class="btns" style="margin-top:12px">';
+  h+=`<button class="primary" onclick="openEnter('${r.id}')">${r.entries.length?'再加一匹':'報名參賽'}</button>`;
+  h+=`<button class="gold" onclick="startRaceView('${r.id}')">開跑 ▶</button>`;
+  h+='</div>';
+  return h;
+}
+function tapRunner(i){
+  const need={win:1,place:1,quin:2,trio:3}[UI.betPool];
+  const k=UI.betSel.indexOf(i);
+  if(k>=0) UI.betSel.splice(k,1);
+  else{
+    UI.betSel.push(i);
+    while(UI.betSel.length>need) UI.betSel.shift();
+  }
+  renderAll();
+}
+function setPool(p){
+  UI.betPool=p; UI.betSel=[]; renderAll();
+}
+function setAmt(a){
+  UI.betAmt=a;
+  const el=$('#betAmt'); if(el) el.value=a;
+}
+function placeBet(rid){
+  const r=S.races.find(x=>x.id===rid); if(!r) return;
+  const need={win:1,place:1,quin:2,trio:3}[UI.betPool];
+  if(UI.betSel.length<need){ toast(`請選擇 ${need} 匹馬`); return; }
+  const amt=Math.floor(parseInt(($('#betAmt')||{}).value||0,10));
+  if(!amt||amt<10000){ toast('最低投注 ¥10,000'); return; }
+  if(amt>S.money){ toast('資金不足'); return; }
+  S.money-=amt;
+  UI.betAmt=amt;
+  r.bets.push({pool:UI.betPool,sel:UI.betSel.slice(0,need),amt:amt});
+  save(); renderAll();
+  toast(`已投注 ${yen(amt)}`);
+}
+function delBet(rid,bi){
+  const r=S.races.find(x=>x.id===rid); if(!r) return;
+  const b=r.bets[bi]; if(!b) return;
+  S.money+=b.amt; r.bets.splice(bi,1);
+  save(); renderAll();
+}
+function cancelEntry(rid,hid){
+  const r=S.races.find(x=>x.id===rid); if(!r) return;
+  const i=r.entries.findIndex(e=>e.hid===hid);
+  if(i<0) return;
+  r.entries.splice(i,1);
+  save(); renderAll();
+  toast('已取消報名');
+}
+
+/* ============ §9-8 報名 ============ */
+/* ---- 級別判定：一律以實際戰績（出賽／勝利數）為準，避免 rank 與戰績脫節 ---- */
+function classOf(h){
+  const w=h.wins||0;
+  if(!h.starts) return 'new';
+  if(w===0) return 'maiden';
+  if(w===1) return 'c1';
+  if(w===2) return 'c2';
+  if(w===3) return 'c3';
+  return 'op';
+}
+const CLASS_NAME={new:'新馬',maiden:'未勝利',c1:'1勝',c2:'2勝',c3:'3勝',op:'OP'};
+/** 級別顯示（重賞勝馬優先顯示 G1馬／G2馬／G3馬） */
+function classLabel(h){
+  const g=h.grec||{};
+  if(g.g1&&g.g1.w) return 'G1馬';
+  if(g.g2&&g.g2.w) return 'G2馬';
+  if(g.g3&&g.g3.w) return 'G3馬';
+  return CLASS_NAME[classOf(h)]||'OP';
+}
+function classBadge(h){
+  const g=h.grec||{};
+  if(g.g1&&g.g1.w) return 'g1';
+  if(g.g2&&g.g2.w) return 'g2';
+  if(g.g3&&g.g3.w) return 'g3';
+  const c=classOf(h);
+  return c==='op'?'op':(c==='new'?'new':'c');
+}
+/** 可參加的級別：3 勝馬可格上挑戦 OP／重賞 */
+function classOk(h,gid){
+  const c=classOf(h), w=h.wins||0;
+  if(gid==='new') return c==='new'||c==='maiden';   /* 0 勝：新馬戰與未勝利戰互通 */
+  if(gid==='maiden') return c==='new'||c==='maiden';
+  if(gid==='c1') return c==='c1';
+  if(gid==='c2') return c==='c2';
+  if(gid==='c3') return c==='c3';
+  if(gid==='op'||gid==='g3') return w>=1;           /* 格上挑戦：OP／G3 需至少 1 勝 */
+  return w>=2;                                      /* G2／G1：需 2 勝以上 */
+}
+function canEnter(h,r){ return enterBlock(h,r)===''; }
+/** 不能報名的原因（空字串＝可報名）：讓玩家知道為何馬匹不在名單內 */
+function enterBlock(h,r){
+  const g=gradeById(r.gid)||{id:r.gid,short:r.grade};
+  if(h.loc==='ranch') return '在牧場（需先移回馬房）';
+  if(h.loc==='market') return '在市場，未購入';
+  if(h.injury) return `${h.injury.name}｜休養 ${Math.max(1,h.injury.weeks||0)} 週`;
+  if(h.age>15) return `已 ${h.age} 歲（上限 15 歲）`;
+  if(h.fatigue>=95) return `疲勞 ${Math.round(h.fatigue)}（需 <95，先休養）`;
+  if(r.ageCond&&h.age!==r.ageCond) return `本場 ${r.ageCond} 歲限定（你的馬 ${h.age} 歲）`;
+  if(r.sexCond&&h.sex!==r.sexCond) return `牝馬限定（你的馬為 ${h.sex}）`;
+  if(!classOk(h,g.id)) return `級別 ${classLabel(h)}；本場 ${g.short}${(g.id==='g1'||g.id==='g2')?'（需 2 勝以上）':(g.id==='op'||g.id==='g3')?'（需 1 勝以上）':''}`;
+  if(r.entries.some(e=>e.hid===h.id)) return '已報名本場';
+  if(r.entries.length>=16) return '本場已滿 16 匹';
+  return '';
+}
+function openEnter(rid){
+  const r=S.races.find(x=>x.id===rid); if(!r) return;
+  const list=S.horses.filter(h=>canEnter(h,r));
+  let html=`<div class="sub" style="margin-bottom:8px">${r.name}｜${r.grade}｜${SURF_NAME[r.surface]} ${r.dist}m<br>
+    報名費 ${yen(r.fee)}（另加騎師費）</div>`;
+  const blocked=S.horses.filter(h=>h.loc==='stable').map(h=>[h,enterBlock(h,r)]).filter(x=>x[1]);
+  const blkHTML=blocked.length?('<div class="lbl">未能報名（原因）</div><div class="blklist">'+
+    blocked.map(([h,why])=>`<div class="blkrow"><span>${nm(h)}</span><span class="bw">${why}</span></div>`).join('')+
+    '</div>'):'';
+  if(!list.length){
+    html+='<div class="empty">廄內暫無馬匹符合本場資格。</div>'+blkHTML;
+  }else{
+    html+='<div class="lbl">選擇馬匹</div><select id="selHorse">';
+    list.forEach(h=>{
+      html+=`<option value="${h.id}">${nm(h)}（${classLabel(h)}・${h.age}歲・疲勞${Math.round(h.fatigue)}・${STYLE_NAME[bestStyle(h)]}得意）</option>`;
+    });
+    html+='</select>';
+    html+=blkHTML;
+  html+='<div class="lbl">選擇騎師（50 名＋專屬見習 ▲3kg）</div>';
+    html+='<div class="jlist" id="jList">';
+    JOCKEYS.slice().sort((a,b)=>(b.own?1:0)-(a.own?1:0)||b.ab-a.ab).forEach((j,i)=>{
+      html+=`<label class="jitem ${j.own?'own':''}">
+        <input type="radio" name="jk" value="${j.id}" ${i===0?'checked':''}>
+        <span class="jn">${j.name}${j.own?'　<span class="tag gold">專屬</span>':''}</span>
+        <span class="jb">${j.ab}</span><span class="js">${STYLE_NAME[j.style]}</span>
+        ${j.allow?`<span class="tag gold">▲${j.allow}kg</span>`:''}
+        <span class="jr">${yen(j.fee)}</span></label>`;
+    });
+    html+='</div>';
+    html+='<div class="lbl">跑法戰術</div><div class="row wrap" style="gap:6px">';
+    STYLES.forEach((s,i)=>{
+      html+=`<label class="tag ${i===0?'on':''}" style="padding:7px 11px;cursor:pointer">
+        <input type="radio" name="tac" value="${s[0]}" ${i===0?'checked':''} style="margin-right:3px">${s[1]}</label>`;
+    });
+    html+='</div>';
+    html+=`<div class="btns" style="margin-top:14px"><button onclick="closeModal()">取消</button>
+      <button class="gold" onclick="confirmEnter('${r.id}')">確定報名</button></div>`;
+  }
+  openModal('報名參賽', html);
+}
+function confirmEnter(rid){
+  const r=S.races.find(x=>x.id===rid); if(!r) return;
+  const hid=$('#selHorse').value;
+  const jkEl=document.querySelector('input[name=jk]:checked');
+  const jid=jkEl?jkEl.value:'ja';
+  const tacEl=document.querySelector('input[name=tac]:checked');
+  const tactic=tacEl?tacEl.value:'lead';
+  if(r.entries.length>=16){ toast('此場 16 匹滿額'); return; }   /* 練馬師＋馬主：自家馬優先，最多 16 匹 */
+  const h=horseById(hid); if(!h) return;
+  const j=jockeyById(jid);
+  const cost=r.fee+j.fee;
+  if(S.money<cost){ toast('資金不足支付報名費'); return; }
+  S.money-=cost;
+  r.entries.push({hid:hid,jid:jid,tactic:tactic});
+  save(); closeModal(); renderAll();
+  toast(`${h.name} 已報名 ${r.name}`);
+}
+
+/* ============ §9-9 賽果表 ============ */
+function resultHTML(r){
+  const res=r.result;
+  if(!res) return '';
+  const pay=r.payout;
+  const top3=res.order.slice(0,3);
+  const c=courseOf(r);
+  const n1=res.runners[res.order[0]], n2=res.runners[res.order[1]];
+  const g12=(res.gaps&&res.gaps.length>1)?res.gaps[1]:0;
+  let h=`<div class="res-title">${r.name}</div>`;
+  h+=`<div class="sub" style="text-align:center;margin:-6px 0 8px">${r.course} ${c.label}｜${SURF_NAME[r.surface]} ${r.dist}m｜${r.grade}</div>`;
+  /* 級際賽（G1/G2/G3）頭馬寫真：顯示毛色・性別・年齢 */
+  if(String(r.grade).indexOf('G')===0){
+    const wr=res.runners[res.order[0]];
+    const wh=wr?horseById(wr.hid):null;
+    if(wh){
+      h+=`<div class="winphoto">${horseFace(wh,66,'big')}
+        <div><div class="wp-h">頭 馬 寫 真</div>
+        <div class="wp-n">${nm(wh)}</div>
+        <div class="wp-c">${wh.coat||'鹿毛'}・${wh.sex}${wh.age}歲｜騎手 ${jockeyLabel(jockeyById(wr.jid))}</div></div></div>`;
+    }
+  }
+  /* コースレコード（該馬場・該距離・該場地） */
+  { const rec=courseRecord(r);
+    const rt=rec?rec.t:recordTime(r.course,r.dist,r.surface);
+    h+=`<div class="recline">コースレコード ${fmtTime(rt)}${rec?`（${rec.y}　${rec.horse}）`:'（標準値）'}</div>`;
+    if(r.newRecord) h+='<div class="recnew">★ コ ー ス レ コ ー ド 更 新 ★</div>';
+  }
+
+  /* 勝負距離 */
+  h+=`<div class="margin-banner">
+      <div class="mb-l">勝負距離</div>
+      <div class="mb-v">${marginText(g12)}</div>
+      <div class="mb-s">1着 ${n1?n1.name:'-'}　→　2着 ${n2?n2.name:'-'}</div>
+    </div>`;
+
+  /* 走位圖 */
+  h+='<div class="sec">走位（コーナー通過順）</div>'+motionChart(res);
+
+  const myTop=res.order.slice(0,5).filter(idx=>res.runners[idx].isMe);
+  if(myTop.length){
+    const idx=myTop[0], pos=res.order.indexOf(idx);
+    const run=res.runners[idx];
+    const cp=(res.cpos&&res.cpos[idx])?res.cpos[idx].join('-'):'';
+    h+=`<div class="res-me">自家馬最佳：<b>${nm(run)}</b>　第 ${pos+1} 着　${fmtTime(res.tmap[idx].total)}
+      　着差 ${pos===0?'—':marginText(res.gaps[res.list.findIndex(x=>x.r.idx===idx)])}
+      ${cp?`<br><span class="sub">走位 ${tacticName(run.tactic)} ${cp}</span>`:''}</div>`;
+  }
+
+  h+='<table class="tbl"><tr><th>着</th><th>馬名／通過順</th><th>騎手</th><th class="num">時間</th><th class="num">着差</th></tr>';
+  res.order.forEach((idx,i)=>{
+    const run=res.runners[idx], j=jockeyById(run.jid);
+    const t=res.tmap[idx].total;
+    const gap=i===0?'—':marginText(res.gaps[res.list.findIndex(x=>x.r.idx===idx)]);
+    const cp=(res.cpos&&res.cpos[idx])?res.cpos[idx].join('-'):'—';
+    h+=`<tr class="${run.isMe?'me':''}"><td>${i+1}</td><td>${nm(run)}${run.isMe?' ★':''}
+      <div class="cp">${tacticName(run.tactic)}　${cp}</div></td><td class="rj">${j.name}${j.allow?`<div class="cp">▲${j.allow}kg</div>`:''}</td>
+      <td class="num">${fmtTime(t)}</td><td class="num">${gap}</td></tr>`;
+  });
+  h+='</table>';
+
+  /* ===== 派彩畫面 ===== */
+  const qkey=[Math.min(top3[0],top3[1]),Math.max(top3[0],top3[1])].join('-');
+  const tkey=top3.slice().sort((a,b)=>a-b).join('-');
+  h+='<div class="payout"><div class="ph">P A Y O F F　派 彩</div><div class="pg">';
+  h+=`<div class="pr"><span>單勝　${top3[0]+1} 番</span><b>${(pay.win[top3[0]]||0).toFixed(1)} 倍</b></div>`;
+  top3.forEach((i,k)=>{ h+=`<div class="pr"><span>複勝　${i+1} 番（${k+1}着）</span><b>${(pay.place[i]||0).toFixed(1)} 倍</b></div>`; });
+  h+=`<div class="pr"><span>馬連　${top3[0]+1}-${top3[1]+1}</span><b>${(pay.quin[qkey]||0).toFixed(1)} 倍</b></div>`;
+  h+=`<div class="pr"><span>３連複　${top3.map(i=>i+1).join('-')}</span><b>${(pay.trio[tkey]||0).toFixed(1)} 倍</b></div>`;
+  h+='</div>';
+
+  let gross=0, stake=0;
+  if(r.betLogs&&r.betLogs.length){
+    h+='<div class="pg" style="border-top:1px solid #2c5a3a"><div class="sub" style="margin-bottom:4px">我的投注</div>';
+    r.betLogs.forEach(l=>{
+      const b=l.bet;
+      const label={win:'單勝',place:'複勝',quin:'馬連',trio:'３連複'}[b.pool];
+      const names=b.sel.map(i=>i+1).join('-');
+      gross+=l.payout; stake+=b.amt;
+      h+=`<div class="pr ${l.hit?'hit':'miss'}"><span>${label}　${names}番　${yen(b.amt)}</span>
+        <b>${l.hit?'+'+yen(l.payout)+'（'+l.odds.toFixed(1)+'倍）':'－'+yen(b.amt)}</b></div>`;
+    });
+    h+='</div>';
+  }else{
+    h+='<div class="pg" style="border-top:1px solid #2c5a3a;color:#6f9a80;font-size:11px">本場沒有投注</div>';
+  }
+  const net=gross-stake;
+  h+=`<div class="pf"><span>派彩合計</span><b style="color:${net>=0?'#8fe08a':'#e08a86'}">${net>=0?'+':'－'}${yen(Math.abs(net))}</b></div>`;
+  if(r.moneyBefore!==undefined){
+    h+=`<div class="pf" style="border-top:0;padding-top:2px"><span>資金　${yen(r.moneyBefore)} →</span><b>${yen(r.moneyAfter)}</b></div>`;
+  }
+  h+='</div>';
+  return h;
+}
+
+/* ============ §9-10 市場 ============ */
+function H(id){
+  if(!S) return null;
+  return S.horses.find(x=>x.id===id)
+    || (S.market.horses||[]).find(x=>x.id===id)
+    || (S.market.mares||[]).find(x=>x.id===id)
+    || (S.sold||[]).find(x=>x.id===id) || null;
+}
+function marketHTML(){
+  let h='<div class="sec">市場</div>'+aiMarketPanel();
+  h+='<div class="sec">現役馬市場</div>';
+  if(!S.market.horses.length) h+='<div class="empty">本週沒有現役馬上市（每週更新）</div>';
+  S.market.horses.forEach(x=>{ h+=marketCard(x); });
+
+  h+='<div class="sec">繁殖牝馬市場</div>';
+  if(!S.market.mares.length) h+='<div class="empty">本週沒有繁殖牝馬</div>';
+  S.market.mares.forEach(x=>{ h+=marketCard(x); });
+
+  h+='<div class="sec">種牡馬配種（市場）</div>';
+  h+='<div class="card" style="padding:7px 9px"><div class="sub">付費配種：選一匹自家繁殖牝馬與市場種牡馬交配，20 週後產駒。</div></div>';
+  SIRE_MARKET.forEach(s=>{
+    h+=`<div class="card">
+      <div class="row" style="gap:9px">${horseFace(s,42)}
+        <div style="flex:1;min-width:0"><div class="nm" style="font-size:13px">${s.name}</div>
+        <div class="row wrap" style="gap:3px;margin-top:2px">${coatTag(s)}</div></div>
+        <span class="tag gold">${yen(s.fee)}</span></div>
+      <div class="row wrap" style="gap:4px;margin:5px 0">
+        ${ST_KEYS.map(k=>`<span class="tag">${ST_NAME[k]}${s.st[k]}</span>`).join('')}
+        <span class="tag">${s.growth}</span>
+      </div>
+      <div class="sub">${s.note}</div>
+      <div class="btns"><button class="sm gold" onclick="openMarketSire('${s.id}')">選擇牝馬配種</button></div>
+    </div>`;
+  });
+
+  h+='<div class="sec">出售自家馬匹</div>';
+  const own=S.horses.slice();
+  if(!own.length) h+='<div class="empty">沒有可出售的馬匹</div>';
+  own.forEach(x=>{
+    const v=Math.round(marketValue(x)*0.62/10000)*10000;
+    h+=`<div class="card" style="padding:7px 9px">
+      <div class="row" style="gap:8px">${horseFace(x,34)}
+      <div><div class="nm" style="font-size:12px">${nm(x)}</div>
+      <div class="sub">${x.coat||'鹿毛'}・${x.sex}${x.age}歲</div></div>
+      <div class="sp"></div><span class="sub">${x.loc==='stable'?'馬房':'牧場'}</span></div>
+      <div class="btns"><button class="sm red" onclick="sellHorse(horseById('${x.id}'))">賣出 ${yen(v)}</button></div>
+    </div>`;
+  });
+  return h;
+}
+function marketCard(x){
+  return `<div class="card">
+    <div class="row" style="gap:9px">${horseFace(x,46)}
+      <div style="flex:1;min-width:0"><div class="nm">${nm(x)}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(x)}<span class="tag">${x.sex}${x.age}歲</span><span class="tag">${markText(x)}</span></div></div>
+      <span class="badge b-${classBadge(x)}">${classLabel(x)}</span></div>
+    ${(()=>{const b=marketBargain(x); return b&&b.sc>=1.12?`<div class="row" style="margin-top:4px"><span class="tag gold">副練推薦　性價比 ×${b.sc.toFixed(2)}</span><span class="tag ${b.ratio>=1?'good':'bad'}">估值 ${yen(b.val)}</span></div>`:'';})()}
+    <div class="row wrap" style="gap:4px;margin:6px 0">
+      ${ST_KEYS.map(k=>`<span class="tag">${ST_NAME[k]}${Math.round(x.st[k])}(${letter(x.st[k])})</span>`).join('')}
+    </div>
+    <div class="row wrap" style="gap:4px">
+      <span class="tag">草${x.apt.turf}</span><span class="tag">泥${x.apt.dirt}</span>
+      <span class="tag">短${x.apt.short}</span><span class="tag">中${x.apt.mid}</span><span class="tag">長${x.apt.long}</span>
+      <span class="tag">${x.growth}</span>
+    </div>
+    <div class="sub" style="margin:5px 0 1px">${x.memo||''}</div>
+    <div class="sub">能力 ${Math.round(horseRating(x))}｜父 ${x.ped.sire}</div>
+    <div class="btns"><button class="gold sm" onclick="buyHorse(H('${x.id}'),${x.price})">購入 ${yen(x.price)}</button></div>
+  </div>`;
+}
+function openMarketSire(sid){
+  const s=SIRE_MARKET.find(x=>x.id===sid); if(!s) return;
+  const mares=maresAtRanch();
+  let html=`<div class="sub">${s.name}｜配種費 ${yen(s.fee)}｜能力 ${Math.round(horseRating(s))}｜${s.growth}</div>
+    <div class="sub" style="margin:4px 0 10px">${s.note}</div>`;
+  if(!mares.length) html+='<div class="empty">牧場沒有可配種的牝馬（需 3 歲以上、未懷孕）</div>';
+  mares.forEach(m=>{
+    html+=`<div class="card"><div class="row"><div class="nm">${m.name}<small>${m.age}歲</small></div><div class="sp"></div>
+      <button class="gold sm" onclick="breedMarket('${m.id}','${s.id}')">配種 ${yen(s.fee)}</button></div>
+      <div class="sub">能力 ${Math.round(horseRating(m))}｜資金 ${yen(S.money)}</div></div>`;
+  });
+  openModal('市場配種', html);
+}
+
+/* ============ §9-11 紀錄 ============ */
+function recordsHTML(){
+  const st=S.stats;
+  let h='<div class="sec">牧場通算</div>';
+  h+=`<div class="card">
+    <div class="kv"><span>資金</span><span>${yen(S.money)}</span></div>
+    <div class="kv"><span>負債</span><span>${yen(S.debt||0)}</span></div>
+    <div class="kv"><span>出賽／勝利</span><span>${st.races} / ${st.wins}（${st.races?Math.round(st.wins/st.races*100):0}%）</span></div>
+    <div class="kv"><span>G1 勝利</span><span>${st.g1}</span></div>
+    <div class="kv"><span>賞金累計</span><span>${yen(st.prize)}</span></div>
+    <div class="kv"><span>投注收支</span><span>${st.betWin-st.betLoss>=0?'+':'-'}${yen(Math.abs(st.betWin-st.betLoss))}</span></div>
+    <div class="kv"><span>馬匹</span><span>馬房 ${stableHorses().length}／牧場 ${ranchHorses().length}／已售 ${(S.sold||[]).length}</span></div>
+  </div>`;
+
+  /* ===== 級際賽累計（全牧場） ===== */
+  { const tot={}, gname={g1:'G1',g2:'G2',g3:'G3',op:'OP',c3:'3勝クラス',c2:'2勝クラス',c1:'1勝クラス'};
+    const gord=['g1','g2','g3','op','c3','c2','c1'];
+    S.horses.concat(S.sold||[]).forEach(x=>{
+      Object.keys(x.grec||{}).forEach(k=>{
+        if(!tot[k]) tot[k]={s:0,w:0,p:0,t:0};
+        tot[k].s+=x.grec[k].s; tot[k].w+=x.grec[k].w; tot[k].p+=x.grec[k].p; tot[k].t+=x.grec[k].t;
+      });
+    });
+    h+='<div class="sec">級際賽累計（全牧場）</div>';
+    h+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>級別</th><th class="num">1着</th><th class="num">2着</th><th class="num">3着</th><th class="num">出賽</th><th class="num">勝率</th></tr>';
+    gord.forEach(k=>{
+      const x=tot[k]; if(!x||!x.s) return;
+      h+=`<tr><td>${gname[k]}</td><td class="num" style="color:#ffe9a8">${x.w}</td><td class="num">${x.p}</td><td class="num">${x.t}</td>
+        <td class="num">${x.s}</td><td class="num">${Math.round(x.w/x.s*100)}%</td></tr>`;
+    });
+    h+='</table></div>';
+  }
+
+  /* ===== 馬場紀錄 ===== */
+  h+='<div class="sec">馬場紀錄（コースレコード）</div>';
+  { const recs=Object.keys(S.records||{}).map(k=>{const p=k.split('|');return {c:p[0],d:+p[1],s:p[2],v:S.records[k]};});
+    if(!recs.length) h+='<div class="empty">尚未有紀錄，出賽後自動登錄</div>';
+    else{
+      recs.sort((a,b)=>a.c===b.c?a.d-b.d:a.c.localeCompare(b.c));
+      h+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>馬場</th><th class="num">距離</th><th class="num">紀錄</th><th>保持馬</th></tr>';
+      recs.forEach(x=>{
+        h+=`<tr><td>${x.c}</td><td class="num">${x.s==='dirt'?'ダ':'芝'}${x.d}</td>
+          <td class="num mono" style="color:#ffe9a8">${fmtTime(x.v.t)}</td>
+          <td class="sub">${x.v.horse}<br><span class="sub">${x.v.y}年</span></td></tr>`;
+      });
+      h+='</table></div>';
+    }
+    /* 各馬場標準紀錄（依距離） */
+    h+='<div class="card" style="padding:4px 8px;margin-top:6px"><div class="sub" style="margin:3px 0">各馬場標準紀錄（芝・未破紀錄時的基準値）</div>';
+    h+='<table class="tbl"><tr><th>馬場</th><th class="num">1200</th><th class="num">1600</th><th class="num">2000</th><th class="num">2400</th><th class="num">3200</th></tr>';
+    Object.keys(COURSES).forEach(cn=>{
+      h+=`<tr><td>${cn}</td>`+[1200,1600,2000,2400,3200].map(d=>`<td class="num mono sub">${fmtTime(recordTime(cn,d,'turf'))}</td>`).join('')+'</tr>';
+    });
+    h+='</table></div>';
+  }
+
+  /* ===== 銀行融資 ===== */
+  const lim=bankLimit();
+  h+='<div class="sec">銀行融資</div>';
+  h+=`<div class="card">
+    <div class="kv"><span>可借額度</span><span>${yen(lim)}</span></div>
+    <div class="kv"><span>現有負債</span><span style="color:${(S.debt||0)>0?'#e08a86':'#cfe4d5'}">${yen(S.debt||0)}</span></div>
+    <div class="kv"><span>利息</span><span>年 15%（每 4 週 1.25%）</span></div>
+    <div class="sub" style="margin:6px 0 2px">額度 = ¥3,000 萬 + 馬匹估值 50% － 現有負債</div>
+    <div class="btns"><button class="sm gold" onclick="bankBorrow()">借款</button>
+      <button class="sm" onclick="bankRepay()">還款</button></div>
+  </div>`;
+
+  /* ===== 綵衣 ===== */
+  h+='<div class="sec">自家綵衣</div>';
+  h+=`<div class="card"><div class="row"><canvas id="silkMini" width="220" height="70" style="width:110px;height:35px;background:#0a1f14;border:1px solid #2c5a3a"></canvas>
+    <div class="sp"></div><button class="sm" onclick="openSilkDesigner(false)">重新設計</button></div>
+    <div class="sub" style="margin-top:5px">所有自家馬出賽時，騎師穿上此綵衣；帽色依枠番（1白2黑3赤4青5黄6緑7橙8桃）。</div></div>`;
+
+  /* ===== 存檔區段 ===== */
+  h+='<div class="sec">存檔區段（'+SLOTS+' 格）</div>';
+  for(let i=1;i<=SLOTS;i++){
+    const m=slotMeta(i);
+    h+=`<div class="card" style="padding:7px 9px">
+      <div class="row"><div class="nm" style="font-size:12px">區段 ${i}</div><div class="sp"></div>
+        <span class="sub">${m?(m.y+'年'+monthOfWeek(m.w)+'月｜'+yen(m.money)):'空白'}</span></div>
+      ${m?`<div class="sub">${m.horses} 匹馬｜負債 ${yen(m.debt)}｜${slotTime(m.at)}</div>`:''}
+      <div class="btns">
+        <button class="sm gold" onclick="doSaveSlot(${i})">儲存</button>
+        ${m?`<button class="sm" onclick="doLoadSlot(${i})">讀取</button>
+             <button class="sm red" onclick="doDelSlot(${i})">刪除</button>`:''}
+      </div>
+    </div>`;
+  }
+  h+=`<div class="sub" style="text-align:center;margin:-2px 0 8px">自動存檔：每次推進、開跑、買賣後自動寫入本機</div>`;
+
+  h+='<div class="sec">最近賽事</div>';
+  const recent=[];
+  S.horses.forEach(x=>{ (x.history||[]).forEach(r=>recent.push({h:x,r:r})); });
+  recent.sort((a,b)=>(b.r.y*48+b.r.w)-(a.r.y*48+a.r.w));
+  if(!recent.length) h+='<div class="empty">尚未出賽</div>';
+  else{
+    h+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>年月</th><th>賽事</th><th>馬名</th><th class="num">時間</th><th class="num">着順</th></tr>';
+    recent.slice(0,14).forEach(({h:hh,r})=>{
+      h+=`<tr><td class="sub">${r.y}/${monthOfWeek(r.w)}</td><td>${r.name}<div class="sub">${r.dist}m</div></td><td>${hh.name}</td>
+        <td class="num mono">${r.time?fmtTime(r.time):'—'}</td>
+        <td class="num" style="color:${r.pos===1?'#ffe9a8':'#cfe4d5'}">${r.pos}着</td></tr>`;
+    });
+    h+='</table></div>';
+  }
+
+  h+='<div class="sec">馬匹名鑑</div>';
+  const all=S.horses.concat(S.sold||[]);
+  if(!all.length) h+='<div class="empty">暫無馬匹</div>';
+  all.forEach(x=>{
+    h+=`<div class="card" style="padding:7px 9px" onclick="openHorse('${x.id}')">
+      <div class="row" style="gap:8px">${horseFace(x,38)}
+        <div style="flex:1;min-width:0">
+          <div class="row"><div class="nm" style="font-size:12px">${nm(x)}</div><div class="sp"></div>
+            <span class="sub">${classLabel(x)}</span></div>
+          <div class="sub">${x.coat||'鹿毛'}・${x.sex}${x.age}歲｜${markText(x)}</div>
+        </div></div>
+      <div class="sub" style="margin-top:3px">${x.starts}戰${x.wins}勝｜賞金 ${yen(x.prize)}｜${x.growth}｜能力 ${Math.round(horseRating(x))}</div>
+      <div class="sub">父 ${x.ped.sire}｜母 ${x.ped.dam}</div>
+    </div>`;
+  });
+
+  h+='<div class="sec">牧場日誌</div>';
+  if(!S.news.length) h+='<div class="empty">暫無紀錄</div>';
+  h+='<div class="card">';
+  S.news.slice(0,24).forEach(n=>{
+    h+=`<div style="padding:4px 0;border-bottom:1px dotted #1e4229;font-size:11px">
+      <span class="sub mono">${n.y}/${monthOfWeek(n.w)}</span> ${n.t}</div>`;
+  });
+  h+='</div>';
+
+  h+='<div class="sec">系統</div>';
+  h+='<div class="card"><div class="btns">';
+  h+='<button class="sm" onclick="save();toast(\'已存檔\')">立即存檔</button>';
+  h+='<button class="sm ghost" onclick="doLoad()">讀取存檔</button>';
+  if(S.money<5000000) h+='<button class="sm gold" onclick="emergencyLoan()">緊急融資 ¥30,000,000</button>';
+  h+='<button class="sm red" onclick="doReset()">重新開始</button>';
+  h+='</div><div class="sub" style="margin-top:6px">遊戲每週自動存檔於瀏覽器（localStorage）。</div></div>';
+  return h;
+}
+function doLoad(){
+  if(!confirm('讀取存檔會覆蓋目前進度，確定？')) return;
+  if(load()){ renderAll(); toast('已讀取存檔'); }
+  else toast('沒有可用存檔');
+}
+function doReset(){
+  if(!confirm('重新開始會清除目前所有進度，確定？')) return;
+  resetGame(); UI.tab='ranch'; UI.detailId=null; renderAll(); toast('新遊戲開始');
+}
+function emergencyLoan(){
+  if(S.money>=5000000){ toast('資金充足，無需融資'); return; }
+  if(!confirm('向銀行融資 ¥30,000,000（無息）？')) return;
+  S.money+=30000000; S.debt=(S.debt||0)+30000000;
+  addNews('緊急融資 ¥30,000,000。');
+  save(); renderAll(); toast('已融資 ¥30,000,000');
+}
+
+/* ============ §9-12 改名 / 週報 ============ */
+function openRename(hid){
+  const h=H(hid); if(!h) return;
+  openModal('為馬匹改名', `
+    <div class="sub">目前名稱：${h.name} ／ ${h.zh||'—'}</div>
+    <div class="lbl">日本語馬名（建議 3–9 字）</div>
+    <input type="text" id="rnInput" value="${h.name}" maxlength="12">
+    <div class="lbl">中文馬名</div>
+    <input type="text" id="rnZh" value="${h.zh||''}" maxlength="10">
+    <div class="btns"><button onclick="closeModal()">取消</button>
+      <button class="gold" onclick="doRename('${hid}')">確定</button></div>`);
+}
+function doRename(hid){
+  const h=H(hid); if(!h) return;
+  const v=($('#rnInput').value||'').trim();
+  const vz=($('#rnZh').value||'').trim();
+  if(!v){ toast('名稱不可空白'); return; }
+  const old=h.name;
+  h.name=v;
+  if(vz) h.zh=vz;
+  addNews(`馬匹改名：${old} → ${v}（${h.zh}）`);
+  save(); closeModal(); renderAll(); toast('已改名為 '+v);
+}
+function showWeeklyReport(lines){
+  const rep=[];
+  lines.forEach(t=>{ if(rep.indexOf(t)<0) rep.push(t); });
+  const mo=monthOfWeek(S.w), wk=((S.w-1)%4)+1;
+  let html=`<div class="sub" style="margin-bottom:8px">${S.y}年 ${mo}月 第${wk}週｜資金 ${yen(S.money)}</div>`;
+  if(!rep.length) html+='<div class="empty">本週一切平靜</div>';
+  rep.slice(0,40).forEach(t=>{
+    html+=`<div class="card" style="padding:6px 8px;font-size:11px">${t}</div>`;
+  });
+  html+=`<div class="btns" style="margin-top:12px"><button class="gold" onclick="closeModal()">繼續</button></div>`;
+  openModal('週報', html);
+}
+
+/* ============ §9-13 下一週 ============ */
+function onNextWeek(){
+  const pend=S.races.filter(r=>!r.done&&(r.entries.length||r.bets.length));
+  let h='';
+  if(pend.length){
+    const mine=pend.filter(r=>r.entries.length).length;
+    h+=`<div class="warnbox">本週仍有 ${pend.length} 場未開跑${mine?`（其中 ${mine} 場有自家馬）`:''}，推進一週會自動模擬。</div>`;
+  }
+  h+=`<div class="kv"><span>現在</span><span>${S.y} 年 ${monthOfWeek(S.w)} 月 第 ${((S.w-1)%4)+1} 週</span></div>
+      <div class="kv"><span>資金</span><span>${yen(S.money)}</span></div>
+      <div class="kv"><span>負債</span><span>${yen(S.debt||0)}</span></div>`;
+  h+='<div class="lbl">儲存至哪個區段</div><div class="sw">';
+  for(let i=1;i<=SLOTS;i++){
+    const m=slotMeta(i);
+    h+=`<button class="pt slotbtn${UI.slotPick===i?' on':''}" onclick="pickSlot(${i})">${i} ${m?'●':'○'}</button>`;
+  }
+  h+='</div><div class="sub">● 已有存檔（會覆蓋）　○ 空白區段</div>';
+  h+=`<div class="btns" style="margin-top:10px">
+        <button class="ghost" onclick="closeModal()">取消</button>
+        <button onclick="doNextWeek(0)">不儲存，直接推進</button>
+        <button class="primary" onclick="doNextWeek(1)">儲存至區段 ${UI.slotPick} 並推進</button>
+      </div>`;
+  openModal('推進一週',h);
+}
+function pickSlot(i){ UI.slotPick=i; onNextWeek(); }
+function doNextWeek(saveFirst){
+  closeModal();
+  if(saveFirst){
+    const ok=saveSlot(UI.slotPick);
+    save();                              /* 同時更新自動存檔 */
+    toast(ok?('已儲存至區段 '+UI.slotPick):'儲存失敗（空間不足）');
+  }
+  nextWeek();
+}
+
+/* ============ §10 賽馬動畫（側視實況 ＋ 俯視路線圖） ============ */
+/* ---- 10-1 賽馬場資料：方向（右回り／左回り）、一圈長度、色調 ---- */
+const COURSES={
+  '東京':{dir:-1,label:'左回り',lap:2083,grass:'#1f7a45',sky:['#0b1f33','#16402c'],stand:'#12251c',hill:'#0d2a22'},
+  '中山':{dir: 1,label:'右回り',lap:1800,grass:'#1d7040',sky:['#0a1a2a','#123526'],stand:'#0f1f18',hill:'#0b241c'},
+  '阪神':{dir: 1,label:'右回り',lap:2083,grass:'#207a46',sky:['#0b2032','#163f2c'],stand:'#12251c',hill:'#0e2a20'},
+  '京都':{dir: 1,label:'右回り',lap:1897,grass:'#1e7543',sky:['#0c1e30','#173b2a'],stand:'#112219',hill:'#0c261d'},
+  '中京':{dir:-1,label:'左回り',lap:1700,grass:'#227c48',sky:['#0b2135','#17412e'],stand:'#13261d',hill:'#0e2b21'},
+  '新潟':{dir:-1,label:'左回り',lap:2223,grass:'#217a45',sky:['#0d2134','#18432f'],stand:'#14271e',hill:'#0f2c22'},
+  '福島':{dir: 1,label:'右回り',lap:1800,grass:'#1e7341',sky:['#0a1c2c','#153a28'],stand:'#11231a',hill:'#0c2519'},
+  '小倉':{dir: 1,label:'右回り',lap:1780,grass:'#1f7a46',sky:['#0c2030','#17402c'],stand:'#13251c',hill:'#0e2a1f'},
+  '札幌':{dir: 1,label:'右回り',lap:1650,grass:'#237f49',sky:['#0e2438','#1a4633'],stand:'#152820',hill:'#102d23'},
+  '函館':{dir: 1,label:'右回り',lap:1650,grass:'#227b46',sky:['#0d2234','#184330'],stand:'#14271e',hill:'#0f2b21'}
+};
+function courseOf(race){ return COURSES[race&&race.course]||COURSES['東京']; }
+
+/* ---- 10-2 帽色（枠色）：1白 2黑 3赤 4青 5黄 6緑 7橙 8桃 ---- */
+const WAKU=['#f2f2f2','#20242a','#cf3b31','#3d6ec8','#e8c93a','#3fa85f','#e7822b','#e07aa8',
+  '#8fd0e8','#b07ad0','#7ad0a0','#c8b070','#d05a6a','#6a7ad0','#a8a8a8','#e0a0c0'];
+function wakuText(i){ return [0,4,8,10,11,13,14,15].indexOf(i%16)>=0?'#1b1b1b':'#ffffff'; }
+
+/* ---- 10-3 俯視路線：圈內位置 → 馬場幾何 ---- */
+/* 標準化體育場形（stadium）：下直線 → 右彎 → 上直線 → 左彎 */
+const GEO_S1=0.1733, GEO_A=0.3267;
+function geoPos(g){
+  g=((g%1)+1)%1;
+  if(g<GEO_S1) return {x:0.25+0.5*(g/GEO_S1), y:0.85};
+  if(g<GEO_S1+GEO_A){
+    const t=(g-GEO_S1)/GEO_A, a=Math.PI/2-t*Math.PI;
+    return {x:0.75+0.30*Math.cos(a), y:0.55+0.30*Math.sin(a)};
+  }
+  if(g<GEO_S1+GEO_A+GEO_S1){
+    const t=(g-GEO_S1-GEO_A)/GEO_S1;
+    return {x:0.75-0.5*t, y:0.25};
+  }
+  const t=(g-GEO_S1-GEO_A-GEO_S1)/GEO_A, a=-Math.PI/2-t*Math.PI;
+  return {x:0.25+0.30*Math.cos(a), y:0.55+0.30*Math.sin(a)};
+}
+function onCorner(g){
+  g=((g%1)+1)%1;
+  return !(g<GEO_S1 || (g>GEO_S1+GEO_A && g<GEO_S1+GEO_A+GEO_S1));
+}
+/** 賽事進度 f（0..1）→ 圈內行進位置 t（0..1，終點為 0） */
+function travelAt(race,f){
+  const L=courseOf(race).lap;
+  const turns=race.dist/L;
+  const t0=((1-(turns%1))%1);
+  let t=(t0+f*turns)%1;
+  if(t<0) t+=1;
+  return t;
+}
+/** 行進位置 → 幾何位置（依左右回轉換算） */
+function geoAt(race,t){
+  const d=courseOf(race).dir;
+  let g=d>0?t:(1-t)%1;
+  if(g<0) g+=1;
+  return g;
+}
+
+/* ---- 10-3b 音效引擎（Web Audio 合成，無外部檔案）---- */
+const SFX={
+  ctx:null, master:null, noise:null, crowdGain:null, crowdSrc:null,
+  hoofAcc:0, gateDone:false, straightDone:false, crowdOn:false,
+  /** 是否開啟（跟隨存檔） */
+  enabled(){ return !S||S.sound!==false; },
+  init(){
+    if(this.ctx) return true;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) return false;
+    this.ctx=new AC();
+    this.master=this.ctx.createGain();
+    this.master.gain.value=0.55;
+    this.master.connect(this.ctx.destination);
+    /* 白色噪音緩衝（馬蹄／觀眾／破風共用） */
+    const len=this.ctx.sampleRate*2;
+    const buf=this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=Math.random()*2-1;
+    this.noise=buf;
+    return true;
+  },
+  resume(){ if(!this.enabled()) return; if(this.init()&&this.ctx.state==='suspended') this.ctx.resume(); },
+  /** 單音（可滑音） */
+  tone(freq,dur,type,vol,to){
+    if(!this.enabled()||!this.init()) return;
+    const c=this.ctx,t=c.currentTime;
+    const o=c.createOscillator(),g=c.createGain();
+    o.type=type||'square'; o.frequency.setValueAtTime(freq,t);
+    if(to) o.frequency.exponentialRampToValueAtTime(Math.max(30,to),t+dur);
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.18,t+0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    o.connect(g).connect(this.master); o.start(t); o.stop(t+dur+0.02);
+  },
+  /** 噪音（可濾波） */
+  burst(dur,freq,vol,type,q){
+    if(!this.enabled()||!this.init()) return;
+    const c=this.ctx,t=c.currentTime;
+    const src=c.createBufferSource(); src.buffer=this.noise; src.loop=true;
+    const f=c.createBiquadFilter(); f.type=type||'lowpass'; f.frequency.value=freq; if(q) f.Q.value=q;
+    const g=c.createGain();
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0008,t+dur);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t); src.stop(t+dur+0.03);
+  },
+  /* ---- 個別音效 ---- */
+  click(){ this.tone(720,0.045,'square',0.06,520); },
+  gate(){                                  /* 開閘 */
+    this.burst(0.18,900,0.30,'bandpass',1.2);
+    this.tone(180,0.14,'square',0.16,90);
+    setTimeout(()=>this.burst(0.10,1500,0.16,'bandpass',2),70);
+  },
+  hoof(v){                                 /* 馬蹄（依速度調音量） */
+    const c=this.ctx; if(!c) return;
+    const t=c.currentTime;
+    const src=c.createBufferSource(); src.buffer=this.noise; src.loop=true;
+    const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=380+Math.random()*90;
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.001,t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.02,v||0.1),t+0.006);
+    g.gain.exponentialRampToValueAtTime(0.0008,t+0.085);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t); src.stop(t+0.09);
+  },
+  crowdStart(){                            /* 觀眾底噪（直路會加強） */
+    if(!this.enabled()||!this.init()||this.crowdOn) return;
+    const c=this.ctx,t=c.currentTime;
+    const src=c.createBufferSource(); src.buffer=this.noise; src.loop=true;
+    const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=780; f.Q.value=0.7;
+    const g=c.createGain(); g.gain.setValueAtTime(0.0001,t);
+    src.connect(f).connect(g).connect(this.master); src.start();
+    this.crowdSrc=src; this.crowdGain=g; this.crowdOn=true;
+  },
+  crowdLevel(v){                           /* 0–1 */
+    if(!this.crowdGain) return;
+    const t=this.ctx.currentTime;
+    this.crowdGain.gain.setTargetAtTime(Math.max(0.0001,v*0.09),t,0.25);
+  },
+  crowdStop(){
+    if(!this.crowdGain) return;
+    const t=this.ctx.currentTime, g=this.crowdGain, src=this.crowdSrc;
+    g.gain.setTargetAtTime(0.0001,t,0.15);
+    setTimeout(()=>{ try{src.stop();}catch(e){} },500);
+    this.crowdGain=null; this.crowdSrc=null; this.crowdOn=false;
+  },
+  whoosh(){ this.burst(0.45,600,0.16,'bandpass',1.4); },   /* 直路衝刺 */
+  bell(){                                  /* 衝線鐘聲 */
+    this.tone(1180,0.5,'triangle',0.16);
+    setTimeout(()=>this.tone(1560,0.55,'triangle',0.13),90);
+  },
+  fanfare(){                               /* 優勝式號角 */
+    const seq=[[523,0],[659,120],[784,240],[1047,360],[784,560],[1047,660]];
+    seq.forEach(([f,ms])=>setTimeout(()=>this.tone(f,0.34,'square',0.13),ms));
+    setTimeout(()=>this.tone(1319,0.7,'triangle',0.10),820);
+  },
+  lose(){ this.tone(300,0.28,'sawtooth',0.07,190); },
+  /** 銅管音色：兩支鋸齒波微失諧 + 低通，接近行進樂隊 */
+  brass(freq,dur,vol){
+    if(!this.enabled()||!this.init()) return;
+    const c=this.ctx,t=c.currentTime;
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(vol||0.10,t+0.03);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002,(vol||0.10)*0.6),t+dur*0.55);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=2600;
+    g.connect(f).connect(this.master);
+    [0,4].forEach(det=>{
+      const o=c.createOscillator();
+      o.type='sawtooth'; o.frequency.value=freq+det;
+      o.connect(g); o.start(t); o.stop(t+dur+0.02);
+    });
+  },
+  /** 觀眾歡呼（人聲浪） */
+  cheer(v){
+    if(!this.enabled()||!this.init()) return;
+    const c=this.ctx,t=c.currentTime;
+    const src=c.createBufferSource(); src.buffer=this.noise; src.loop=true;
+    const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.setValueAtTime(600,t);
+    f.frequency.exponentialRampToValueAtTime(1500,t+1.1); f.Q.value=0.8;
+    const g=c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(v||0.11,t+0.35);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.5);
+    src.connect(f).connect(g).connect(this.master);
+    src.start(t); src.stop(t+1.6);
+  },
+  /** 優勝軍樂：小鼓滾奏＋銅管進行曲（約 4 秒） */
+  march(){
+    if(!this.enabled()||!this.init()) return;
+    const beat=0.26;
+    /* 小鼓：每拍一下，最後一小節滾奏 */
+    for(let i=0;i<14;i++){
+      setTimeout(()=>this.burst(0.05,2400,0.07,'highpass'),i*beat*1000);
+      setTimeout(()=>this.tone(72,0.12,'sine',0.10),i*beat*1000);   /* 大鼓 */
+    }
+    for(let i=0;i<8;i++) setTimeout(()=>this.burst(0.04,3000,0.05,'highpass'),(14+i*0.5)*beat*1000);
+    /* 銅管旋律：[音高, 第幾拍, 長度(拍)] */
+    const mel=[[392,0,1],[392,1,1],[392,2,1],[523,3,2],
+               [659,5,1],[659,6,1],[587,7,1],[523,8,2],
+               [784,10,1],[659,11,1],[587,12,1],[523,13,3]];
+    mel.forEach(([f,b,len])=>{
+      setTimeout(()=>{
+        this.brass(f,beat*len*0.95,0.10);
+        this.brass(f*0.5,beat*len*0.95,0.055);         /* 低八度和聲 */
+        if(b===3||b===8||b===13) this.brass(f*1.25,beat*len*0.9,0.05);  /* 三度和聲 */
+      },b*beat*1000);
+    });
+  }
+};
+
+/** 音效開關（記入存檔） */
+function toggleSfx(){
+  if(!S) return;
+  S.sound=(S.sound===false)?true:false;
+  save();
+  const b=document.getElementById('btnSfx');
+  if(b) b.textContent=S.sound===false?'🔇':'🔊';
+  if(S.sound===false){ SFX.crowdStop(); }
+  else { SFX.resume(); SFX.click(); }
+}
+/** 播放中：依動畫時間推進馬蹄節奏與觀眾聲 */
+function sfxTick(phase,speed){
+  if(!SFX.enabled()) return;
+  SFX.resume();
+  /* 開閘：閘門聲，此時只有馬蹄與風聲，未有歡呼 */
+  if(!ANIM.gateDone){ SFX.gate(); ANIM.gateDone=true; }
+  /* 前段：馬蹄主導（越跑越輕，讓位給歡呼） */
+  SFX.hoofAcc+=1;
+  const step=Math.max(4,Math.round(9-speed*1.6));
+  if(SFX.hoofAcc%step===0) SFX.hoof(Math.max(0.035,0.075-phase*0.045));
+  /* 後段（最後一彎入直路）：歡呼聲漸起 */
+  if(phase>=0.45){
+    if(!ANIM.crowdStarted){ ANIM.crowdStarted=true; SFX.crowdStart(); SFX.cheer(0.10); }
+    SFX.crowdLevel(0.25+((phase-0.45)/0.55)*0.85);
+  }
+  if(phase>0.78&&!ANIM.straightDone){ ANIM.straightDone=true; SFX.whoosh(); SFX.cheer(0.14); }
+}
+
+/* ---- 10-4 動畫狀態 ---- */
+const ANIM={raf:0,t:0,last:0,spd:1,dur:15,race:null,res:null,
+  W:0,H:0,ctx:null,MW:0,MH:0,mctx:null,finished:false,bend:0,dust:[],
+  gateDone:false,straightDone:false,crowdStarted:false};
+
+function fitCanvas(){
+  const cv=$('#cv'), mv=$('#cvMap');
+  if(!cv) return;
+  const w=cv.clientWidth||360;
+  const h=Math.round(clamp(window.innerHeight*0.40,180,360));
+  const mh=Math.round(clamp(window.innerHeight*0.155,102,134));
+  const dpr=Math.min(2,window.devicePixelRatio||1);
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr); cv.style.height=h+'px';
+  const ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ANIM.W=w; ANIM.H=h; ANIM.ctx=ctx;
+  if(mv){
+    mv.width=Math.round(w*dpr); mv.height=Math.round(mh*dpr); mv.style.height=mh+'px';
+    const mc=mv.getContext('2d'); mc.setTransform(dpr,0,0,dpr,0,0);
+    ANIM.MW=w; ANIM.MH=mh; ANIM.mctx=mc;
+  }
+}
+
+/* ---- 10-5 顏色與繪圖小工具 ---- */
+function shade(hex,f){
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)&255,g=(n>>8)&255,b=n&255;
+  r=clamp(Math.round(r*f),0,255); g=clamp(Math.round(g*f),0,255); b=clamp(Math.round(b*f),0,255);
+  return 'rgb('+r+','+g+','+b+')';
+}
+function rrect(g,x,y,w,h,r){
+  g.beginPath(); g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+/* 綵衣（騎師上衣） */
+function drawSilk(g,w,h,silk){
+  const body=silk.body||'#c0392b', acc=silk.acc||'#ffffff';
+  g.fillStyle=body; rrect(g,-w/2,-h/2,w,h,w*0.32); g.fill();
+  g.save(); rrect(g,-w/2,-h/2,w,h,w*0.32); g.clip();
+  if(silk.pattern==='stripe'){
+    g.fillStyle=acc;
+    for(let i=-1;i<3;i++) g.fillRect(-w/2+i*w*0.36,-h/2,w*0.12,h);
+  }else if(silk.pattern==='sash'){
+    g.fillStyle=acc; g.save(); g.rotate(-0.6);
+    g.fillRect(-w,-h*0.16,w*2,h*0.2); g.restore();
+  }else if(silk.pattern==='check'){
+    g.fillStyle=acc;
+    for(let i=0;i<3;i++) for(let j=0;j<2;j++) g.fillRect(-w/2+i*w*0.36,-h/2+j*h*0.55,w*0.16,h*0.26);
+  }else if(silk.pattern==='sleeve'){
+    g.fillStyle=acc; g.fillRect(-w/2,-h/2,w*0.24,h); g.fillRect(w/2-w*0.24,-h/2,w*0.24,h);
+  }
+  g.restore();
+  g.strokeStyle='rgba(0,0,0,.5)'; g.lineWidth=1; rrect(g,-w/2,-h/2,w,h,w*0.32); g.stroke();
+  g.fillStyle='rgba(255,255,255,.16)'; g.fillRect(-w/2,-h/2,w*0.12,h*0.9);
+}
+/* 單腿（兩段關節） */
+function leg(g,x0,y0,len,ph){
+  const sw=Math.sin(ph)*len*0.5;
+  const kx=x0+sw*0.55, ky=y0+len*0.5;
+  const hx=x0+sw*1.05, hy=y0+len*0.96;
+  g.beginPath(); g.moveTo(x0,y0); g.lineTo(kx,ky); g.lineTo(hx,hy); g.stroke();
+}
+/* ---- 10-6 細緻馬匹（側視） ---- */
+function drawHorse(g,x,y,s,waku,silk,num,ph,isMe){
+  const coats=['#5d4630','#3f2e20','#7a5133','#33241a','#6d452a','#2b2117','#8a6244','#4d3524'];
+  const coat=coats[(num-1)%8];
+  g.save(); g.translate(x,y);
+
+  /* 影子 */
+  g.fillStyle='rgba(0,0,0,.26)';
+  g.beginPath(); g.ellipse(0,s*0.95,s*1.0,s*0.19,0,0,7); g.fill();
+
+  /* 後腿 */
+  g.strokeStyle=coat; g.lineWidth=s*0.12; g.lineCap='round';
+  leg(g,-s*0.40,0,s*0.52,ph+0.4);
+  leg(g,-s*0.12,0,s*0.52,ph+1.9);
+
+  /* 尾巴 */
+  g.strokeStyle='#241a12'; g.lineWidth=s*0.09;
+  g.beginPath(); g.moveTo(-s*0.70,-s*0.08);
+  g.quadraticCurveTo(-s*1.02,-s*0.30+Math.sin(ph)*s*0.10,-s*1.12,s*0.22);
+  g.stroke();
+
+  /* 身軀 */
+  const bg=g.createLinearGradient(0,-s*0.36,0,s*0.30);
+  bg.addColorStop(0,shade(coat,1.35)); bg.addColorStop(1,shade(coat,0.72));
+  g.fillStyle=bg;
+  g.beginPath(); g.ellipse(0,0,s*0.70,s*0.31,0,0,7); g.fill();
+  g.beginPath(); g.arc(-s*0.44,-s*0.01,s*0.30,0,7); g.fill();
+
+  /* 頸與頭 */
+  g.beginPath();
+  g.moveTo(s*0.40,-s*0.16);
+  g.quadraticCurveTo(s*0.70,-s*0.54,s*0.90,-s*0.64);
+  g.lineTo(s*1.00,-s*0.48);
+  g.quadraticCurveTo(s*0.78,-s*0.18,s*0.60,s*0.06);
+  g.closePath(); g.fill();
+  g.beginPath(); g.ellipse(s*0.97,-s*0.60,s*0.19,s*0.11,-0.5,0,7); g.fill();
+  g.beginPath(); g.moveTo(s*0.90,-s*0.70); g.lineTo(s*0.94,-s*0.83); g.lineTo(s*0.99,-s*0.68); g.closePath(); g.fill();
+
+  /* 鬃毛 */
+  g.strokeStyle='#221810'; g.lineWidth=s*0.07;
+  g.beginPath(); g.moveTo(s*0.48,-s*0.26);
+  g.quadraticCurveTo(s*0.70,-s*0.48,s*0.84,-s*0.58); g.stroke();
+
+  /* 前腿 */
+  g.strokeStyle=coat; g.lineWidth=s*0.11;
+  leg(g,s*0.26,0,s*0.48,ph+3.6);
+  leg(g,s*0.48,0,s*0.48,ph+5.2);
+
+  /* 鞍 */
+  g.fillStyle='#2a2a2a';
+  g.beginPath(); g.ellipse(0,-s*0.28,s*0.17,s*0.06,0,0,7); g.fill();
+
+  /* 騎師 */
+  g.save(); g.translate(s*0.03,-s*0.60); drawSilk(g,s*0.36,s*0.30,silk); g.restore();
+  g.strokeStyle=shade(silk.body||'#c0392b',0.8); g.lineWidth=s*0.075;
+  g.beginPath(); g.moveTo(s*0.14,-s*0.58); g.lineTo(s*0.30,-s*0.30); g.stroke();  /* 腳 */
+  g.beginPath(); g.moveTo(s*0.18,-s*0.68); g.lineTo(s*0.58,-s*0.52); g.stroke();  /* 手韁 */
+  /* 頭盔（帽色） */
+  g.fillStyle=waku;
+  g.beginPath(); g.arc(s*0.06,-s*0.84,s*0.115,0,7); g.fill();
+  g.fillStyle='#f4f4f4';
+  g.fillRect(s*0.10,-s*0.87,s*0.085,s*0.045);
+  /* 號碼布 */
+  g.fillStyle='#f6f3e8'; g.fillRect(-s*0.20,-s*0.13,s*0.34,s*0.26);
+  g.strokeStyle=waku; g.lineWidth=1.2; g.strokeRect(-s*0.20,-s*0.13,s*0.34,s*0.26);
+  g.fillStyle='#111'; g.font='700 '+Math.round(s*0.22)+'px ui-monospace,monospace';
+  g.textAlign='center'; g.textBaseline='middle';
+  g.fillText(String(num),-s*0.03,s*0.01);
+
+  /* 自家馬光環 */
+  if(isMe){
+    g.strokeStyle='rgba(255,215,94,.9)'; g.lineWidth=1.6;
+    g.beginPath(); g.ellipse(0,s*0.95,s*1.02,s*0.21,0,0,7); g.stroke();
+  }
+  g.restore();
+}
+
+/* ---- 10-7 側視實況 ---- */
+function drawRace(){
+  const ctx=ANIM.ctx, W=ANIM.W, H=ANIM.H, race=ANIM.race, res=ANIM.res;
+  if(!ctx||!res||!race||!W) return;
+  const c=courseOf(race);
+  const silk=S.silk||{body:'#c0392b',acc:'#ffffff',pattern:'stripe'};
+  const phase=clamp(ANIM.t/ANIM.dur,0,1);
+  const raceT=phase*res.winnerTime;
+  const fr=res.list.map(info=>fracAt(info,raceT));
+  const leader=fr.reduce((m,v)=>Math.max(m,v),0);
+  /* 螢幕位置＝真實賽程位置（不再放大差距） */
+  const disp=fr.slice();
+  /* 鏡頭：依馬群實際散開幅度自動伸縮，確保每匹馬之間的距離看得清 */
+  const tail=fr.reduce((m,v)=>Math.min(m,v),1);
+  const spread=leader-tail;
+  const span=clamp(spread/0.58,0.22,0.70);
+  const camX=clamp(leader-span*0.70,-span*0.08,1-span*0.94);
+  const toX=v=>(v-camX)/span*W;
+
+  /* 彎道判定 → 畫面傾斜 */
+  const tNow=travelAt(race,leader);
+  const corner=onCorner(geoAt(race,tNow));
+  const targetBend=corner?(c.dir>0?15:-15):0;
+  ANIM.bend+=(targetBend-ANIM.bend)*0.09;
+  const bend=ANIM.bend;
+  const bendY=x=>bend*Math.sin(Math.PI*clamp(x/W,0,1));
+
+  const trackTop=Math.round(H*0.36), trackBot=H-8;
+
+  /* 天空 */
+  const sky=ctx.createLinearGradient(0,0,0,trackTop);
+  sky.addColorStop(0,c.sky[0]); sky.addColorStop(1,c.sky[1]);
+  ctx.fillStyle=sky; ctx.fillRect(0,0,W,trackTop);
+
+  /* 雲（視差） */
+  ctx.fillStyle='rgba(255,255,255,.055)';
+  for(let i=0;i<5;i++){
+    const x=((i*230-camX*W*0.55)%(W+300))-100;
+    ctx.beginPath(); ctx.ellipse(x,16+(i%3)*12,44,8,0,0,7); ctx.fill();
+  }
+  /* 遠山 */
+  ctx.fillStyle=c.hill;
+  ctx.beginPath(); ctx.moveTo(0,trackTop);
+  for(let x=0;x<=W;x+=32){
+    const s2=x+camX*W*0.18;
+    const y=trackTop*0.60-13*Math.sin(s2*0.010)-7*Math.sin(s2*0.031+1.2);
+    ctx.lineTo(x,y);
+  }
+  ctx.lineTo(W,trackTop); ctx.closePath(); ctx.fill();
+
+  /* 看台 */
+  const stTop=Math.round(trackTop*0.44);
+  ctx.fillStyle=c.stand; ctx.fillRect(0,stTop,W,trackTop-stTop);
+  ctx.fillStyle='#071a12'; ctx.fillRect(0,stTop-5,W,5);
+  ctx.fillStyle='#2f6a45'; ctx.fillRect(0,stTop-7,W,2);
+  ctx.fillStyle='rgba(190,225,205,.10)'; ctx.fillRect(0,stTop+2,W,2);
+  for(let i=1;i<3;i++){ ctx.fillStyle='rgba(255,255,255,.05)'; ctx.fillRect(0,stTop+i*10,W,1); }
+  /* 觀眾（視差） */
+  const crowdOff=(camX*W*0.42)%28;
+  for(let x=-28;x<W+28;x+=7){
+    for(let r=0;r<3;r++){
+      if((Math.abs(x)|0)%7===0) continue;
+      const col=['rgba(240,214,130,.55)','rgba(210,120,110,.45)','rgba(150,190,160,.4)','rgba(230,230,230,.35)'][(Math.abs(x/7|0)+r)%4];
+      ctx.fillStyle=col;
+      ctx.fillRect(x-crowdOff+(r%2)*3, stTop+7+r*9, 4, 4);
+    }
+  }
+  /* 燈柱（只留燈頭，避免光束遮住賽道） */
+  for(let i=0;i<3;i++){
+    const x=((i*330-camX*W*0.42)%(W+360))-60;
+    ctx.fillStyle='#4b5850'; ctx.fillRect(x,stTop-46,2,46);
+    ctx.fillStyle='rgba(255,246,205,.75)'; ctx.fillRect(x-3,stTop-50,8,4);
+    ctx.fillStyle='rgba(255,246,205,.05)';
+    ctx.beginPath(); ctx.ellipse(x+1,stTop-48,14,5,0,0,7); ctx.fill();
+  }
+
+  /* 內欄（隨彎道彎曲） */
+  ctx.strokeStyle='#e4eee4'; ctx.lineWidth=2;
+  ctx.beginPath();
+  for(let x=0;x<=W;x+=6){ const y=trackTop+bendY(x); x?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+  ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,.25)'; ctx.lineWidth=1;
+  for(let x=0;x<=W;x+=26){ const y=trackTop+bendY(x); ctx.beginPath(); ctx.moveTo(x,y); ctx.lineTo(x,y+7); ctx.stroke(); }
+
+  /* 跑道底色：草地／泥地 */
+  const stripeW=48;
+  const off=((camX/span)*W)%(stripeW*2);
+  if(race.surface==='dirt'){
+    const dg=ctx.createLinearGradient(0,trackTop,0,trackBot);
+    dg.addColorStop(0,'#6d4a2b'); dg.addColorStop(0.45,'#7f5836'); dg.addColorStop(1,'#573a22');
+    ctx.fillStyle=dg; ctx.fillRect(0,trackTop,W,H-trackTop);
+    ctx.fillStyle='rgba(255,235,200,.05)';
+    for(let x=-off;x<W+120;x+=9){
+      const yy=trackTop+((Math.abs(x*37))%((trackBot-trackTop)|1));
+      ctx.fillRect(x,yy,2,2);
+    }
+    ctx.fillStyle='rgba(0,0,0,.05)';
+    for(let x=-stripeW*2-off;x<W+stripeW;x+=stripeW*2) ctx.fillRect(x,trackTop,stripeW,H-trackTop);
+  }else{
+    const gg=ctx.createLinearGradient(0,trackTop,0,trackBot);
+    gg.addColorStop(0,shade(c.grass,1.06)); gg.addColorStop(0.5,c.grass); gg.addColorStop(1,shade(c.grass,0.72));
+    ctx.fillStyle=gg; ctx.fillRect(0,trackTop,W,H-trackTop);
+    ctx.fillStyle='rgba(255,255,255,.045)';
+    for(let x=-stripeW*2-off;x<W+stripeW;x+=stripeW*2) ctx.fillRect(x,trackTop,stripeW,H-trackTop);
+  }
+
+  /* 跑道線（8 條） */
+  const L=8, laneH=(trackBot-trackTop)/L;
+  ctx.strokeStyle='rgba(255,255,255,.13)'; ctx.lineWidth=1;
+  for(let i=1;i<L;i++){
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=12){
+      const y=trackTop+laneH*i+bendY(x)*0.7;
+      x?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    }
+    ctx.stroke();
+  }
+
+  /* 距離標記 */
+  ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  for(let d=100;d<race.dist;d+=100){
+    const x=toX(d/race.dist);
+    if(x<-4||x>W+4) continue;
+    const major=(d%200===0);
+    ctx.fillStyle=major?'rgba(255,255,255,.22)':'rgba(255,255,255,.10)';
+    ctx.fillRect(x-0.5,trackTop,1,major?H-trackTop:10);
+    if(major){
+      ctx.font='9px ui-monospace,monospace';
+      ctx.fillStyle='rgba(3,18,10,.55)';
+      ctx.fillRect(x-13,trackBot-13,26,12);
+      ctx.fillStyle='rgba(220,240,225,.75)';
+      ctx.fillText(String(d),x,trackBot-4);
+    }
+  }
+
+  /* 終點線 */
+  const fx=toX(1);
+  if(fx>-10&&fx<W+10){
+    for(let y=trackTop;y<trackBot;y+=8){
+      ctx.fillStyle=(Math.round((y-trackTop)/8)%2)?'#ffffff':'#1a1a1a';
+      ctx.fillRect(fx,y,7,8);
+    }
+    ctx.fillStyle='#ffd75e'; ctx.fillRect(fx-1,trackTop-15,9,9);
+    ctx.fillStyle='#08170e'; ctx.font='700 8px ui-monospace,monospace';
+    ctx.fillText('F',fx+3.5,trackTop-6);
+  }
+
+  /* 塵土粒子（先畫，藏在馬匹後面） */
+  for(let i=ANIM.dust.length-1;i>=0;i--){
+    const p=ANIM.dust[i];
+    p.x+=p.vx; p.life-=0.045; p.r+=0.18;
+    if(p.life<=0){ ANIM.dust.splice(i,1); continue; }
+    ctx.fillStyle='rgba(214,232,206,'+(p.life*0.20).toFixed(2)+')';
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,7); ctx.fill();
+  }
+  if(ANIM.dust.length>200) ANIM.dust.splice(0,ANIM.dust.length-200);
+
+  /* 馬匹（由遠至近疊圖；外枠起步略前＝讓閘錯位） */
+  ANIM.lblX=[];
+  const order=res.list.map((info,i)=>({info:info,i:i,lw:laneAt(info,disp[i])}))
+    .sort((a,b)=>(a.lw-b.lw)||(a.info.r.idx-b.info.r.idx));
+  order.forEach(o=>{
+    const info=o.info, idx=info.r.idx;
+    const x=toX(disp[o.i])+idx*1.4;
+    if(x<-80||x>W+80) return;
+    const lw=o.lw;
+    const y=trackTop+laneH*(0.55+lw*(L-1.55))+bendY(x)*0.55+((idx*37)%9-4)*laneH*0.115;
+    const s=Math.min(laneH*0.64,20);
+    if(x>40&&x<W-16&&Math.random()<0.40){
+      ANIM.dust.push({x:x-s*0.85,y:y+s*0.70,r:s*0.10,vx:-1.4,life:1});
+    }
+    drawHorse(ctx,x,y,s,WAKU[idx%WAKU.length],silk,idx+1,ANIM.t*9+idx*0.7,info.r.isMe);
+
+    /* 每匹馬標示與領先馬的「真實距離」（公尺／馬身）；重疊時只留自家馬與先畫者 */
+    if(!ANIM.lblX) ANIM.lblX=[];
+    const tooClose=!info.r.isMe&&ANIM.lblX.some(v=>Math.abs(v-x)<30);
+    if(phase>0.05&&!tooClose){
+      const dM=(Math.max.apply(null,fr)-fr[o.i])*race.dist;
+      const tag=(dM<0.6?'先頭':(Math.round(dM)+'m'));
+      if(x>-10&&x<W-2){
+        ANIM.lblX.push(x);
+        ctx.font='700 9px ui-monospace,monospace';
+        const tw=ctx.measureText(tag).width;
+        const tx=Math.min(x+s*0.98,W-tw-8), ty=y-s*0.05;   /* 靠右時不超出畫面 */
+        ctx.fillStyle=info.r.isMe?'rgba(52,44,10,.88)':'rgba(3,16,9,.78)';
+        ctx.fillRect(tx,ty-8,tw+5,12);
+        ctx.strokeStyle=info.r.isMe?'rgba(255,215,94,.9)':'rgba(255,255,255,.22)';
+        ctx.lineWidth=1;
+        ctx.strokeRect(tx,ty-8,tw+5,12);
+        ctx.fillStyle=info.r.isMe?'#ffe9a8':'#cfe4d5';
+        ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+        ctx.fillText(tag,tx+2.5,ty);
+      }
+    }
+  });
+
+  /* 彎道提示 */
+  if(Math.abs(bend)>4){
+    ctx.fillStyle='rgba(4,16,10,.5)'; ctx.fillRect(W-92,6,86,18);
+    ctx.fillStyle='#ffd75e'; ctx.font='700 10px ui-monospace,monospace'; ctx.textAlign='right';
+    ctx.fillText((c.dir>0?'▶ 右コーナー':'◀ 左コーナー'),W-12,19);
+    ctx.textAlign='center';
+  }
+
+  /* HUD */
+  const rows=res.list.map((info,i)=>({info:info,i:i,f:fr[i]})).sort((a,b)=>b.f-a.f);
+  const rk=rows.findIndex(o=>o.info.r.isMe);
+  const g2=rows.length>1?(rows[0].f-rows[1].f)*race.dist/16.6:0;   /* 換算成秒，交 marginText 轉馬身 */
+  const elD=$('#hudDist'), elR=$('#hudRank'), elG=$('#hudGap');
+  if(elD) elD.textContent='殘 '+Math.max(0,Math.round((1-leader)*race.dist))+'m';
+  if(elR) elR.textContent=rk>=0?('自家 '+(rk+1)+'着'):('先頭 '+rows[0].info.r.name);
+  if(elG) elG.textContent='着差 '+(phase>0.02?marginText(g2):'—');
+  updateLive(rows,race);
+  drawMap();
+
+  if(phase>=0.995){
+    ctx.fillStyle='rgba(255,215,94,.92)'; ctx.font='700 22px ui-monospace,monospace'; ctx.textAlign='center';
+    ctx.fillText('GOAL',W/2,trackTop*0.5);
+  }
+}
+
+/* ---- 10-8 即時名次（含與領先馬距離） ---- */
+function updateLive(rows,race){
+  const el=$('#liveRank'); if(!el||el.classList.contains('hidden')) return;
+  let html='';
+  /* 16 匹時版面過長：只列前 6 名＋自家馬 */
+  const pickRows=rows.map((o,i)=>({o:o,i:i})).filter(x=>x.i<6);
+  const meRow=rows.map((o,i)=>({o:o,i:i})).find(x=>x.i>=6&&x.o.info.r.isMe);
+  if(meRow) pickRows.push(meRow);
+  pickRows.forEach(({o,i})=>{
+    const run=o.info.r, j=jockeyById(run.jid);
+    const gapSec=(rows[0].f-o.f)*(o.info.total||0);
+    const gapM=(rows[0].f-o.f)*race.dist;
+    const tag=i===0?'—':(lenTag(gapSec)||'ハナ');
+    const mt=i===0?'—':Math.round(gapM)+'m';
+    html+='<div class="lv '+(run.isMe?'me':'')+'">'
+      +'<b>'+(i+1)+'</b>'
+      +'<span class="cap" style="background:'+WAKU[run.idx%WAKU.length]+'"></span>'
+      +'<span class="n">'+nm(run)+(run.isMe?' ★':'')+'</span>'
+      +'<span class="pm">'+mt+'</span>'
+      +'<span class="pc">'+tag+'</span></div>';
+  });
+  el.innerHTML=html;
+}
+
+/* ---- 10-9 俯視路線圖（馬匹位置圖．帽色） ---- */
+function drawMap(){
+  const ctx=ANIM.mctx, W=ANIM.MW, H=ANIM.MH, race=ANIM.race, res=ANIM.res;
+  if(!ctx||!W) return;
+  const c=courseOf(race);
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#071a10'; ctx.fillRect(0,0,W,H);
+
+  const padX=26, padY=17;
+  const boxW=Math.min(W-padX*2,360), boxH=H-padY*2;   /* 寬螢幕下限制寬度，保持橢圓比例 */
+  const ox=(W-boxW)/2;
+  const P=p=>({x:ox+p.x*boxW, y:padY+p.y*boxH});
+
+  /* 外圈跑道 */
+  ctx.lineJoin='round';
+  const path=()=>{
+    ctx.beginPath();
+    for(let i=0;i<=140;i++){ const q=P(geoPos(i/140)); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y); }
+    ctx.closePath();
+  };
+  ctx.strokeStyle='#0f3a22'; ctx.lineWidth=15; path(); ctx.stroke();
+  ctx.strokeStyle=(race.surface==='dirt'?'#7f5836':c.grass); ctx.lineWidth=11; path(); ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.18)'; ctx.lineWidth=1; path(); ctx.stroke();
+
+  /* 內圈中庭 */
+  ctx.fillStyle='#0b2a19';
+  ctx.beginPath();
+  for(let i=0;i<=140;i++){
+    const q=P(geoPos(i/140));
+    const cx=ox+0.5*boxW, cy=padY+0.55*boxH;
+    ctx.lineTo(q.x+(cx-q.x)*0.30, q.y+(cy-q.y)*0.30);
+  }
+  ctx.closePath(); ctx.fill();
+
+  /* 終點線 */
+  const fp=P(geoPos(0));
+  ctx.strokeStyle='#ffffff'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(fp.x-3,fp.y-9); ctx.lineTo(fp.x-3,fp.y+9); ctx.stroke();
+  ctx.fillStyle='#ffd75e'; ctx.font='700 7px ui-monospace,monospace'; ctx.textAlign='center';
+  ctx.fillText('FIN',fp.x-3,fp.y+18);
+
+  /* 起點 */
+  const sp=P(geoPos(geoAt(race,travelAt(race,0))));
+  ctx.fillStyle='#8fd0a2';
+  ctx.beginPath(); ctx.arc(sp.x,sp.y,2.6,0,7); ctx.fill();
+
+  /* 標題與方向 */
+  ctx.textAlign='left';
+  ctx.fillStyle='#9fc7ac'; ctx.font='9px ui-monospace,monospace';
+  ctx.fillText(race.course+'  '+c.label,7,12);
+  ctx.fillStyle='#6f9a80';
+  ctx.fillText(c.lap+'m / '+race.dist+'m',7,H-5);
+  ctx.strokeStyle='#ffd75e'; ctx.lineWidth=1.4;
+  ctx.beginPath();
+  if(c.dir>0) ctx.arc(W-22,14,8,Math.PI*0.15,Math.PI*1.15);
+  else ctx.arc(W-22,14,8,Math.PI*1.15,Math.PI*0.15,true);
+  ctx.stroke();
+  ctx.fillStyle='#ffd75e'; ctx.font='8px ui-monospace,monospace'; ctx.textAlign='right';
+  ctx.fillText(c.dir>0?'右':'左',W-5,17);
+
+  /* 馬匹位置（帽色＋號碼） */
+  const raceT=ANIM.t/ANIM.dur*res.winnerTime;
+  const marks=res.list.map(info=>{
+    const f=fracAt(info,raceT);
+    const g=geoAt(race,travelAt(race,f));
+    return {info:info,p:P(geoPos(g)),f:f};
+  }).sort((a,b)=>a.f-b.f);
+  marks.forEach(m=>{
+    const idx=m.info.r.idx;
+    /* 依實際走位（內／外疊）略作偏移 */
+    const lw=laneAt(m.info,m.f);
+    m.p.y+=(lw-0.35)*9;
+    m.p.x+=(lw-0.35)*1.5;
+    ctx.beginPath(); ctx.arc(m.p.x,m.p.y,5,0,7);
+    ctx.fillStyle=WAKU[idx%WAKU.length]; ctx.fill();
+    ctx.lineWidth=m.info.r.isMe?2:1;
+    ctx.strokeStyle=m.info.r.isMe?'#ffd75e':'rgba(0,0,0,.75)'; ctx.stroke();
+    ctx.fillStyle=wakuText(idx%8);
+    ctx.font='700 6px ui-monospace,monospace'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(String(idx+1),m.p.x,m.p.y+0.5);
+  });
+  ctx.textBaseline='alphabetic';
+}
+
+/* ---- 10-10 場次啟動／結束 ---- */
+function startRaceView(rid){
+  const r=S.races.find(x=>x.id===rid); if(!r) return;
+  if(!r.done) runRace(r,false);
+  if(!r.result){ toast('賽事資料異常'); return; }
+  ANIM.race=r; ANIM.res=r.result; ANIM.t=0; ANIM.last=0; ANIM.spd=1;
+  ANIM.finished=false; ANIM.bend=0; ANIM.dust=[]; ANIM.prevDisp=null;
+  ANIM.gateDone=false; ANIM.straightDone=false; ANIM.crowdStarted=false; SFX.resume();
+  $('#raceWrap').classList.remove('hidden');
+  const rr=$('#raceResult');
+  rr.classList.add('hidden');
+  rr.innerHTML=resultHTML(r)+'<div class="btns" style="margin-top:12px"><button class="primary" onclick="closeRaceView()">返回賽事</button><button onclick="backFromOverlay()">賽事列表</button></div>';
+  const lv=$('#liveRank'); if(lv){ lv.innerHTML=''; lv.classList.remove('hidden'); }
+  const c=courseOf(r);
+  $('#raceTitle').textContent=r.grade+' '+r.name+'｜'+r.course+' '+c.label+'｜'+SURF_NAME[r.surface]+' '+r.dist+'m';
+  /* 長距離賽事預設 2 倍速，免玩家乾等 */
+  ANIM.spd=r.dist>=2400?2:1;
+  document.querySelectorAll('.spd').forEach(b=>b.classList.toggle('on',+b.dataset.sp===ANIM.spd));
+  fitCanvas();
+  drawRace();
+  requestAnimationFrame(animLoop);
+}
+function closeRaceView(){
+  cancelAnimationFrame(ANIM.raf);
+  SFX.crowdStop();
+  ANIM.race=null;
+  $('#raceWrap').classList.add('hidden');
+  closeModal();
+  renderAll();
+}
+function backFromOverlay(){
+  UI.detailId=null;
+  closeRaceView();
+}
+function fracAt(info,tt){
+  const T=info.times, C=info.cum;
+  if(tt<=0) return 0;
+  if(tt>=T[T.length-1]) return 1;
+  let i=0;
+  while(i<T.length&&T[i]<tt) i++;
+  const c0=C[i], c1=C[i+1];
+  const t0=i===0?0:T[i-1], t1=T[i];
+  return c0+(c1-c0)*clamp((tt-t0)/((t1-t0)||1),0,1);
+}
+function animLoop(ts){
+  if(!ANIM.race) return;
+  if(!ANIM.last) ANIM.last=ts;
+  const dt=Math.min(0.06,(ts-ANIM.last)/1000);
+  ANIM.last=ts;
+  ANIM.t+=dt*ANIM.spd;
+  drawRace();
+  const ph=clamp(ANIM.t/ANIM.dur,0,1);
+  sfxTick(ph,(ANIM.res&&ANIM.res.speedNorm)||0.5);
+  if(ANIM.t<ANIM.dur) ANIM.raf=requestAnimationFrame(animLoop);
+  else finishAnim();
+}
+function finishAnim(){
+  if(ANIM.finished) return;
+  ANIM.finished=true;
+  cancelAnimationFrame(ANIM.raf);
+  SFX.crowdStop(); SFX.bell();
+  const _res=ANIM.res, _race=ANIM.race;
+  if(_res&&_race){
+    const _win=_res.runners[_res.order[0]];
+    if(!(_win&&_win.isMe)) setTimeout(()=>SFX.lose(),420);   /* 自家馬勝出的話由頒獎播號角 */
+  }
+  const lv=$('#liveRank'); if(lv) lv.classList.add('hidden');
+  const rr=$('#raceResult');
+  if(rr){ rr.classList.remove('hidden'); rr.scrollTop=0; }
+  save();
+  if(ANIM.race) setTimeout(()=>showCeremony(ANIM.race),380);
+}
+
+/* ---- 頒獎儀式：自家馬勝出時的全屏慶祝 ---- */
+function showCeremony(r){
+  if(!r||!r.result) return;
+  const res=r.result, winIdx=res.order[0], run=res.runners[winIdx];
+  if(!run||!run.isMe) return;
+  const h=horseById(run.hid);
+  SFX.march();                       /* 優勝軍樂 */
+  const tt=res.tmap[winIdx].total;
+  const prize=Math.round(r.prize*PRIZE_RATE[0]);
+  const c=courseOf(r);
+  const old=document.getElementById('ceremony'); if(old) old.remove();
+  const el=document.createElement('div');
+  el.id='ceremony';
+  el.innerHTML=`
+    <canvas id="cerConf"></canvas>
+    <div class="cer-card">
+      <div class="cer-top">優 勝 式</div>
+      <div class="cer-ribbon">WINNER</div>
+      <div class="cer-badge b-${gradeBadge(r.gid)}">${r.grade}</div>
+      <div class="cer-cupbox">
+        <svg viewBox="0 0 120 120" class="cer-cup">
+          <defs><linearGradient id="cupg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#ffe9a8"/><stop offset="0.5" stop-color="#e8c93a"/><stop offset="1" stop-color="#a8851a"/>
+          </linearGradient></defs>
+          <path d="M34 18h52v22c0 16-11 27-26 27s-26-11-26-27z" fill="url(#cupg)" stroke="#7a5f10" stroke-width="2"/>
+          <path d="M34 24H22c0 14 6 20 14 21" fill="none" stroke="url(#cupg)" stroke-width="5"/>
+          <path d="M86 24h12c0 14-6 20-14 21" fill="none" stroke="url(#cupg)" stroke-width="5"/>
+          <rect x="55" y="66" width="10" height="16" fill="url(#cupg)"/>
+          <rect x="42" y="82" width="36" height="7" rx="2" fill="url(#cupg)"/>
+          <rect x="34" y="89" width="52" height="8" rx="2" fill="#7a5f10"/>
+          <circle cx="60" cy="38" r="9" fill="#0d2418" opacity="0.25"/>
+        </svg>
+      </div>
+      <div class="cer-race">${r.name}</div>
+      <div class="cer-photo">${horseFace(h||run,94,'big')}
+        <div class="cer-cap">${(h&&h.coat)||'鹿毛'}・${(h&&h.sex)||''}${(h&&h.age)||''}歲</div></div>
+      <div class="cer-horse">${nm(h||run)}</div>
+      <div class="cer-sub">騎手 ${jockeyLabel(jockeyById(run.jid))}｜${r.course} ${c.label}｜${SURF_NAME[r.surface]} ${r.dist}m</div>
+      <div class="cer-time">${fmtTime(tt)}</div>
+      ${r.newRecord?'<div class="cer-rec">★ コースレコード更新 ★</div>':''}
+      <div class="cer-prize">1着賞金　${yen(prize)}</div>
+      <button class="primary" id="cerOk">接受頒獎</button>
+    </div>`;
+  document.body.appendChild(el);
+  requestAnimationFrame(()=>el.classList.add('on'));
+
+  /* 彩帶噴射 */
+  const cv=el.querySelector('#cerConf'), ctx=cv.getContext('2d');
+  let W=0,Hh=0,pieces=[];
+  const resize=()=>{ W=cv.width=cv.clientWidth; Hh=cv.height=cv.clientHeight; };
+  resize();
+  const cols=['#ffe9a8','#e8c93a','#8fe08a','#7ec8f0','#f08aa0','#ffffff'];
+  for(let i=0;i<130;i++){
+    pieces.push({x:Math.random()*W,y:-40-Math.random()*400,w:4+Math.random()*5,h:7+Math.random()*8,
+      vy:70+Math.random()*130,vx:-30+Math.random()*60,a:Math.random()*6.28,va:-3+Math.random()*6,
+      col:cols[Math.floor(Math.random()*cols.length)]});
+  }
+  let raf=0, last=0;
+  const loop=(ts)=>{
+    if(!last) last=ts;
+    const dt=Math.min(0.05,(ts-last)/1000); last=ts;
+    ctx.clearRect(0,0,W,Hh);
+    pieces.forEach(p=>{
+      p.y+=p.vy*dt; p.x+=p.vx*dt; p.a+=p.va*dt;
+      if(p.y>Hh+30){ p.y=-20; p.x=Math.random()*W; }
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a);
+      ctx.fillStyle=p.col; ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h); ctx.restore();
+    });
+    raf=requestAnimationFrame(loop);
+  };
+  raf=requestAnimationFrame(loop);
+  const close=()=>{ cancelAnimationFrame(raf); el.classList.remove('on'); setTimeout(()=>el.remove(),260); };
+  el.querySelector('#cerOk').onclick=(e)=>{ e.stopPropagation(); close(); };
+}
+
+/* ============ §12 附加系統：綵衣設計／銀行融資／着差格式 ============ */
+/* ---- 12-1 着差（馬身） ---- */
+function marginText(gap){
+  if(gap===undefined||gap===null) return '—';
+  if(gap<=0.005) return '同着';
+  const L=gap/0.155;                 /* 1 馬身 ≒ 0.155 秒（約 2.5m／16.6m·s⁻¹） */
+  if(L<0.08) return 'ハナ差';
+  if(L<0.16) return 'アタマ差';
+  if(L<0.28) return 'クビ差';
+  if(L<0.70) return '1/2 馬身';
+  const q=Math.round(L*2)/2;
+  const w=Math.floor(q), f=q-w;
+  if(f>=0.5) return w+' 1/2 馬身';
+  return w+' 馬身';
+}
+
+/** 馬身差簡寫：ハナ／アタマ／クビ／½／2½ */
+function lenTag(sec){
+  if(sec===undefined||sec===null||sec<0.012) return '';
+  const L=sec/0.155;
+  if(L<0.12) return 'ハナ';
+  if(L<0.22) return 'アタマ';
+  if(L<0.32) return 'クビ';
+  if(L<0.65) return '½';
+  const q=Math.round(L*2)/2;
+  const w=Math.floor(q), f=q-w;
+  return f?w+'½':String(w);
+}
+
+/* ---- 12-2 綵衣 ---- */
+const SILK_BODY=['#c0392b','#1f4fa8','#1f8a4c','#8a5cc0','#d9a227','#e07a3a','#20242a','#f0f0f0'];
+const SILK_ACC=['#ffffff','#ffd75e','#1b1b1b','#c0392b','#2b6fd6','#2f9e60','#e07aa8','#e8e2c8'];
+const SILK_PAT=[['plain','素色'],['stripe','縱條'],['sash','斜帶'],['check','格仔'],['sleeve','異色袖']];
+let silkDraft=null;
+
+function defaultSilk(){ return {body:'#c0392b',acc:'#ffffff',pattern:'stripe'}; }
+
+function openSilkDesigner(first){
+  silkDraft=Object.assign({},(S&&S.silk)||defaultSilk());
+  renderSilkDesigner(!!first);
+}
+function renderSilkDesigner(first){
+  const d=silkDraft;
+  let h='';
+  if(first) h+='<div class="goodbox">先設計自家綵衣。日後所有自家馬出賽，騎師都會穿上這套綵衣；帽色仍依枠番。</div>';
+  h+='<canvas id="silkPrev" width="640" height="200" style="width:100%;background:#0a1f14;border:1px solid #2c5a3a;display:block"></canvas>';
+  h+='<div class="lbl">上衣顏色</div><div class="sw">';
+  SILK_BODY.forEach(c=>{ h+=`<button class="swb${d.body===c?' on':''}" style="background:${c}" onclick="silkSet('body','${c}')"></button>`; });
+  h+='</div><div class="lbl">配色</div><div class="sw">';
+  SILK_ACC.forEach(c=>{ h+=`<button class="swb${d.acc===c?' on':''}" style="background:${c}" onclick="silkSet('acc','${c}')"></button>`; });
+  h+='</div><div class="lbl">圖案</div><div class="sw">';
+  SILK_PAT.forEach(p=>{ h+=`<button class="pt${d.pattern===p[0]?' on':''}" onclick="silkSet('pattern','${p[0]}')">${p[1]}</button>`; });
+  h+='</div>';
+  h+=`<div class="btns" style="margin-top:10px">
+      ${first?'':'<button class="ghost" onclick="closeModal()">取消</button>'}
+      <button class="primary" onclick="saveSilk(${first?1:0})">${first?'確定並開始':'確定'}</button></div>`;
+  openModal('設計自家綵衣',h);
+  drawSilkPreview();
+}
+function silkSet(k,v){ silkDraft[k]=v; renderSilkDesigner(false); }
+function saveSilk(first){
+  S.silk=Object.assign({},silkDraft);
+  save();
+  closeModal();
+  toast(first?'綵衣已定，牧場開業！':'綵衣已更新');
+  renderAll();
+}
+function drawSilkPreview(){
+  const cv=document.getElementById('silkPrev'); if(!cv) return;
+  const g=cv.getContext('2d');
+  g.clearRect(0,0,640,200);
+  g.fillStyle='#0a1f14'; g.fillRect(0,0,640,200);
+  /* 左：放大騎師 */
+  g.save(); g.translate(120,110);
+  g.fillStyle='#132b1c'; g.beginPath(); g.arc(0,-58,26,0,7); g.fill();
+  drawSilk(g,86,74,silkDraft);
+  g.fillStyle='#d8c9a0'; g.beginPath(); g.arc(0,-60,16,0,7); g.fill();   /* 頭 */
+  g.fillStyle=shade(silkDraft.body||'#c0392b',0.85);
+  g.beginPath(); g.arc(0,-68,17,Math.PI,0); g.fill();                      /* 頭盔 */
+  g.fillRect(13,-69,9,4);                                                  /* 帽簷 */
+  g.fillStyle='#f4f4f4'; g.fillRect(-12,-64,24,6);                         /* 護目鏡 */
+  g.strokeStyle='#8a7a55'; g.lineWidth=9; g.lineCap='round';
+  g.beginPath(); g.moveTo(-34,-6); g.lineTo(-52,44); g.stroke();
+  g.beginPath(); g.moveTo(34,-6); g.lineTo(52,44); g.stroke();
+  g.restore();
+  g.fillStyle='#7fa98b'; g.font='11px ui-monospace,monospace'; g.textAlign='center';
+  g.fillText('自家綵衣',120,186);
+  /* 右：三匹馬示範帽色 */
+  [0,2,4].forEach((w,i)=>{
+    const x=260+i*128, y=110;
+    drawHorse(g,x,y,26,WAKU[w%WAKU.length],silkDraft,i+1,0.6+w,false);
+    g.fillStyle='#7fa98b'; g.font='10px ui-monospace,monospace'; g.textAlign='center';
+    g.fillText('帽 '+(w+1)+'番',x,186);
+  });
+}
+
+/* ---- 12-3 銀行融資 ---- */
+function bankLimit(){
+  const val=(S.horses||[]).reduce((a,h)=>a+marketValue(h),0);
+  const base=30000000+Math.round(val*0.5/1000000)*1000000;
+  return Math.max(0,base-(S.debt||0));
+}
+function bankTick(rep){
+  if(!S.debt) return;
+  if(S.w%4!==0) return;              /* 每 4 週（1 個月）結息一次 */
+  const int=Math.round(S.debt*0.0125/1000)*1000;
+  if(int<=0) return;
+  S.debt+=int;
+  addNews(`銀行結息 ${yen(int)}，負債 ${yen(S.debt)}。`);
+  rep.push(`銀行結息 +${yen(int)}（負債 ${yen(S.debt)}）`);
+}
+function bankBorrow(){
+  const lim=bankLimit();
+  if(lim<1000000){ toast('可借額度不足'); return; }
+  openModal('向銀行借款',
+    `<div class="sub">可借額度 ${yen(lim)}｜利息 每 4 週 1.25%</div>
+     <div class="lbl">借款金額（日圓）</div>
+     <input type="number" id="loanAmt" value="${Math.min(10000000,lim)}" step="1000000" min="0">
+     <div class="btns"><button class="ghost" onclick="openBankInfo()">返回</button>
+     <button class="primary" onclick="doBorrow()">確定借款</button></div>`);
+}
+function doBorrow(){
+  const lim=bankLimit();
+  let v=Math.round(+(document.getElementById('loanAmt').value||0));
+  if(!(v>0)){ toast('請輸入金額'); return; }
+  if(v>lim){ v=lim; }
+  v=Math.round(v/10000)*10000;
+  S.debt=(S.debt||0)+v;
+  S.money+=v;
+  addNews(`向銀行借款 ${yen(v)}，現負債 ${yen(S.debt)}。`);
+  save(); closeModal(); renderAll();
+  toast('已借入 '+yen(v));
+}
+function bankRepay(){
+  if(!S.debt){ toast('目前沒有負債'); return; }
+  const max=Math.min(S.money,S.debt);
+  openModal('償還借款',
+    `<div class="sub">負債 ${yen(S.debt)}｜手上資金 ${yen(S.money)}</div>
+     <div class="lbl">還款金額（日圓）</div>
+     <input type="number" id="repayAmt" value="${max}" step="1000000" min="0">
+     <div class="btns"><button class="ghost" onclick="openBankInfo()">返回</button>
+     <button class="primary" onclick="doRepay()">確定還款</button></div>`);
+}
+function doRepay(){
+  let v=Math.round(+(document.getElementById('repayAmt').value||0));
+  const max=Math.min(S.money,S.debt);
+  if(!(v>0)){ toast('請輸入金額'); return; }
+  if(v>max) v=max;
+  v=Math.round(v/10000)*10000;
+  S.money-=v; S.debt-=v;
+  addNews(`償還借款 ${yen(v)}，餘下負債 ${yen(S.debt)}。`);
+  save(); closeModal(); renderAll();
+  toast('已還款 '+yen(v));
+}
+function openBankInfo(){
+  const lim=bankLimit();
+  openModal('銀行',
+    `<div class="kv"><span>可借額度</span><span>${yen(lim)}</span></div>
+     <div class="kv"><span>現有負債</span><span>${yen(S.debt||0)}</span></div>
+     <div class="kv"><span>利息</span><span>每 4 週 1.25%</span></div>
+     <div class="btns"><button class="ghost" onclick="closeModal()">關閉</button>
+     <button class="sm gold" onclick="bankBorrow()">借款</button>
+     <button class="sm" onclick="bankRepay()">還款</button></div>`);
+}
+
+/* ---- 12-4 存檔區段（可儲存多個進度） ---- */
+const SLOTS=4;
+const SLOT_KEY=i=>'pj0003_derby_slot_'+i;
+
+function slotTime(at){
+  try{
+    const d=new Date(at);
+    const p=n=>(n<10?'0':'')+n;
+    return p(d.getMonth()+1)+'/'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());
+  }catch(e){ return ''; }
+}
+function slotMeta(i){
+  try{
+    const raw=localStorage.getItem(SLOT_KEY(i));
+    if(!raw) return null;
+    const d=JSON.parse(raw);
+    return d&&d.meta?d.meta:null;
+  }catch(e){ return null; }
+}
+function saveSlot(i){
+  const meta={y:S.y,w:S.w,money:S.money,horses:S.horses.length,debt:S.debt||0,at:Date.now()};
+  try{
+    localStorage.setItem(SLOT_KEY(i),JSON.stringify({meta:meta,data:S}));
+    return true;
+  }catch(e){ return false; }
+}
+function loadSlot(i){
+  try{
+    const raw=localStorage.getItem(SLOT_KEY(i));
+    if(!raw) return false;
+    const d=JSON.parse(raw);
+    if(!d||!d.data) return false;
+    S=d.data; UI.slotPick=i;
+    migrateHorses();
+    if(!S.silk) S.silk=defaultSilk();
+    if(S.debt===undefined) S.debt=0;
+    save();
+    return true;
+  }catch(e){ return false; }
+}
+function delSlot(i){ try{ localStorage.removeItem(SLOT_KEY(i)); }catch(e){} }
+function doSaveSlot(i){
+  if(saveSlot(i)){ toast('已儲存至區段 '+i); }
+  else toast('儲存失敗（空間不足）');
+  renderAll();
+}
+function doLoadSlot(i){
+  const m=slotMeta(i);
+  if(!m) return;
+  if(!confirm('讀取區段 '+i+'（'+m.y+'年'+monthOfWeek(m.w)+'月）將覆蓋目前進度，確定？')) return;
+  if(loadSlot(i)){
+    closeRaceView();
+    closeModal();
+    renderAll();
+    toast('已讀取區段 '+i);
+  }else toast('讀取失敗');
+}
+function doDelSlot(i){
+  if(!confirm('刪除區段 '+i+' 的存檔？')) return;
+  delSlot(i); renderAll(); toast('已刪除區段 '+i);
+}
+
+/* ============ §11 啟動 ============ */
+function bindUI(){
+  document.querySelectorAll('#nav button').forEach(b=>{
+    b.onclick=()=>{ UI.tab=b.dataset.tab; UI.detailId=null; renderAll(); };
+  });
+  $('#btnNext').onclick=onNextWeek;
+  $('#modalX').onclick=closeModal;
+  $('#modalWrap').onclick=e=>{ if(e.target&&e.target.id==='modalWrap') closeModal(); };
+  document.querySelectorAll('.spd').forEach(b=>{
+    b.onclick=()=>{
+      ANIM.spd=+(b.dataset.sp||1);
+      document.querySelectorAll('.spd').forEach(x=>x.classList.toggle('on',x===b));
+    };
+  });
+  $('#btnSkip').onclick=()=>{
+    ANIM.t=ANIM.dur; ANIM.last=0;
+    drawRace(); finishAnim();
+  };
+  window.addEventListener('resize',()=>{
+    if(!$('#raceWrap').classList.contains('hidden')){ fitCanvas(); drawRace(); }
+  });
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeModal(); });
+}
+window.addEventListener('DOMContentLoaded',()=>{
+  let fresh=false;
+  if(!load()){ newGame(); fresh=true; }
+  if(S){
+    if(!S.silk) S.silk=defaultSilk();
+    if(S.debt===undefined) S.debt=0;
+  }
+  bindUI();
+  bindSfxClicks();
+  renderAll();
+  if(fresh) setTimeout(()=>openSilkDesigner(true),260);
+  setInterval(()=>{ if(S) save(); },60000);
+});
+
+</script>
+</body>
+</html>
