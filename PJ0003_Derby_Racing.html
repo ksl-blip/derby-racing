@@ -2313,11 +2313,11 @@ function openHorse(hid){
     父：${h.ped.sire}<br>母：${h.ped.dam}<br>
     父父：${h.ped.sireSire||'不明'}<br>父母：${h.ped.sireDam||'不明'}<br>
     母父：${h.ped.damSire||'不明'}<br>母母：${h.ped.damDam||'不明'}</div>`;
-  html+=`<div class="sec">出走紀錄（近 20 場）</div>`;
+  html+=`<div class="sec">出走紀錄（全 ${h.history.length} 場）</div>`;
   if(!h.history.length) html+='<div class="empty">尚未出賽</div>';
   else{
     html+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>年月</th><th>賽事</th><th class="num">時間</th><th class="num">着順</th><th class="num">賞金</th></tr>';
-    h.history.slice().reverse().slice(0,20).forEach(r=>{
+    h.history.slice().reverse().forEach(r=>{
       html+=`<tr><td class="sub">${r.y}/${monthOfWeek(r.w)}</td><td>${r.name}<div class="sub">${r.dist}m${r.cpos?`｜${tacticName(r.tac)} ${r.cpos.join('-')}`:''}</div></td>
         <td class="num mono">${r.time?fmtTime(r.time):'—'}</td>
         <td class="num" style="color:${r.pos===1?'#ffe9a8':'#cfe4d5'}">${r.pos}着</td><td class="num">${r.prize?wan(r.prize):'—'}</td></tr>`;
