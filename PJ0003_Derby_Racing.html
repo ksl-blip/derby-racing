@@ -553,6 +553,34 @@ JOCKEYS.push(MY_APPRENTICE);
 /* NPC 只可使用一般騎師（專屬見習只替玩家策騎） */
 const NPC_JOCKEYS=JOCKEYS.filter(j=>!j.own);
 function jockeyById(id){return JOCKEYS.find(j=>j.id===id)||JOCKEYS[JOCKEYS.length-1];}
+/* ---- 練馬師（調教師）：NPC 依名稱穩定分配，自家馬歸「自家馬房」 ---- */
+const TRAINERS=[
+  {id:'t1',name:'藤原英昭',en:'Hideaki Fujiwara'},{id:'t2',name:'矢作芳人',en:'Yoshito Yahagi'},
+  {id:'t3',name:'友道康夫',en:'Yasuo Tomomichi'},{id:'t4',name:'須貝尚介',en:'Hisashi Sugai'},
+  {id:'t5',name:'池江泰寿',en:'Yasutoshi Ikee'},{id:'t6',name:'国枝栄',en:'Sakae Kunieda'},
+  {id:'t7',name:'萩原清',en:'Kiyoshi Hagiwara'},{id:'t8',name:'中竹和也',en:'Kazuya Nakatake'},
+  {id:'t9',name:'高橋亮',en:'Ryo Takahashi'},{id:'t10',name:'木村哲也',en:'Tetsuya Kimura'},
+  {id:'t11',name:'A.オブライエン',en:"Aidan O'Brien"},{id:'t12',name:'J.ゴスデン',en:'John Gosden'},
+  {id:'t13',name:'C.アップルビー',en:'Charlie Appleby'},{id:'t14',name:'B.バファート',en:'Bob Baffert'},
+  {id:'t15',name:'蔡約翰',en:'John Size'},{id:'t16',name:'告東尼',en:'Tony Cruz'}
+];
+const MY_TRAINER={id:'my',name:'自家馬房',en:'My Stable'};
+function trainerById(id){ return id==='my'?MY_TRAINER:(TRAINERS.find(t=>t.id===id)||TRAINERS[0]); }
+/** NPC 馬匹 → 穩定對應一位練馬師（同一匹馬每次都是同一廄舎） */
+function trainerForName(nm0){
+  let x=0; for(let i=0;i<String(nm0).length;i++) x=(x*31+String(nm0).charCodeAt(i))>>>0;
+  return TRAINERS[x%TRAINERS.length].id;
+}
+/** 騎師／練馬師榜用的名稱（含英文） */
+function jockeyAnyTag(id){
+  const j=jockeyById(id)||null;
+  if(!j||j.id!==id) return '—';
+  return j.name+(j.en?'<span class="sub" style="font-size:9px">／'+j.en+'</span>':'');
+}
+function trainerTag(id){
+  const t=trainerById(id);
+  return t.name+(t.en?'<span class="sub" style="font-size:9px">／'+t.en+'</span>':'');
+}
 /** 騎師顯示名（含減磅標記） */
 function jockeyLabel(j){ return j?(j.name+(j.en?'（'+j.en+'）':'')+(j.allow?'（▲'+j.allow+'kg）':'')):''; }
 /** 騎師英文名（小字斜體，供名單／表格式顯示） */
@@ -1060,6 +1088,7 @@ function newGame(){
     sold:[],
     news:[], stats:{races:0,wins:0,seconds:0,thirds:0,g1:0,prize:0,betWin:0,betLoss:0},
     debt:0, bankWeeks:0, lang:'jp',
+    stand:{y:2026,j:{},t:{}}, champions:[],
     silk:defaultSilk()
   };
   /* --- 初始馬 1：三歲未出賽馬（馬房，健康良好） --- */
@@ -1104,6 +1133,7 @@ function load(){
     S=d;
     if(!S.market) refreshMarket();
     if(!S.stats) S.stats={races:0,wins:0,seconds:0,thirds:0,g1:0,prize:0,betWin:0,betLoss:0};
+    migrateSeason();
     migrateHorses();
     fixLocs();
     return true;
@@ -1111,6 +1141,11 @@ function load(){
 }
 /** 舊存檔修補：市售現役馬以前只有 rank 而無實際戰績，令級別判錯（例：2 勝馬被當成新馬）
  *  以 rank 回填 wins／starts；只在「零戰績但有 rank」時動手，不影響正常馬。 */
+function migrateSeason(){
+  if(!S.stand||!S.stand.j||!S.stand.t) S.stand={y:S.y,j:{},t:{}};
+  if(S.stand.y!==S.y) S.stand={y:S.y,j:{},t:{}};
+  if(!Array.isArray(S.champions)) S.champions=[];
+}
 function migrateHorses(){
   (S.horses||[]).forEach(h=>{
     if(h.loc==='npc') return;
@@ -1309,11 +1344,14 @@ function nextWeek(){
     }
   });
 
+  /* 2.5) 世界賽事：每週全球頭馬計入冠軍騎師／練馬師榜 */
+  const worldRaces=worldWeek();
+
   /* 3) 時間推進 */
   S.absWeek++;
   S.w++;
   let newYear=false;
-  if(S.w>48){ S.w=1; S.y++; newYear=true; }
+  if(S.w>48){ settleChampions(); S.w=1; S.y++; newYear=true; S.stand={y:S.y,j:{},t:{}}; }
 
   /* 4) 年齡結算 */
   if(newYear) yearTick(rep);
@@ -1343,12 +1381,60 @@ function nextWeek(){
     if(!S.news.length||S.news[0].t!==msg) addNews(msg);
     if(o.b.sc>=1.25) toast(msg);   /* 只有真正超值才跳出提示，避免每週擾人 */
   })();
+  if(worldRaces) rep.push(`本週世界賽事 ${worldRaces} 場已結算，頭馬計入冠軍騎師／練馬師榜。`);
   save();
   renderAll();
   if(rep.length) showWeeklyReport(rep);
   else toast(`第 ${S.w} 週開始`);
 }
 
+/** 每週世界賽事：以模擬方式產生全球各地頭馬（只計入冠軍榜，不影響玩家賽事與獎金） */
+const WORLD_COURSES={
+  jp:['東京','中山','京都','阪神','中京','小倉','新潟','福島','函館','札幌'],
+  intl:['沙田','杜拜','美丹','隆尚','雅士谷','邱吉爾園','聖雅尼塔','費明頓','沙田']
+};
+function worldWeek(){
+  if(!S.stand||S.stand.y!==S.y) S.stand={y:S.y,j:{},t:{}};
+  const total=ri(30,42);           /* 每週全球約 30–42 場 */
+  let ran=0;
+  for(let i=0;i<total;i++){
+    const overseas=Math.random()<0.20;
+    const course=pick(overseas?WORLD_COURSES.intl:WORLD_COURSES.jp);
+    const r=Math.random();
+    const gid=r<0.03?'g1':r<0.10?'g2':r<0.20?'g3':r<0.34?'op':r<0.55?'c3':r<0.78?'c2':'c1';
+    const dist=pick([1200,1400,1600,1800,2000,2200,2400,2500,3000]);
+    const surface=Math.random()<0.78?'turf':'dirt';
+    const race={id:'W'+S.absWeek+'_'+i,name:'世界賽',course:course,dist:dist,surface:surface,gid:gid,grade:gid,npcs:[],entries:[],intl:overseas?course:null};
+    const field=ri(10,16);
+    race.npcs=Array.from({length:field},()=>makeNPC(gid));
+    const runners=buildRunners(race);
+    const res=simulate(race,runners);
+    const wi=res.order[0];
+    const w=res.runners[wi];
+    if(w){
+      if(w.jid) S.stand.j[w.jid]=(S.stand.j[w.jid]||0)+1;
+      if(w.tr) S.stand.t[w.tr]=(S.stand.t[w.tr]||0)+1;
+      ran++;
+    }
+  }
+  S.stand.races=(S.stand.races||0)+ran;
+  return ran;
+}
+/** 年度結算（12 月尾＝第 48 週）：冠軍騎師／練馬師寫入永久紀錄，然後榜分歸零 */
+function settleChampions(){
+  if(!S.stand) return;
+  const top=obj=>Object.keys(obj||{}).map(k=>({id:k,w:obj[k]})).sort((a,b)=>b.w-a.w).filter(x=>x.w>0);
+  const j=top(S.stand.j), t=top(S.stand.t);
+  const rec={y:S.y, j:null, t:null};
+  if(j.length){ rec.j={id:j[0].id,w:j[0].w,second:j[1]?{id:j[1].id,w:j[1].w}:null}; }
+  if(t.length){ rec.t={id:t[0].id,w:t[0].w,second:t[1]?{id:t[1].id,w:t[1].w}:null}; }
+  if(!rec.j&&!rec.t) return;
+  S.champions=S.champions||[];
+  S.champions.push(rec);
+  const jt=rec.j?jockeyById(rec.j.id).name+'（'+rec.j.w+'勝）':'—';
+  const tt=rec.t?trainerById(rec.t.id).name+'（'+rec.t.w+'勝）':'—';
+  addNews(`【年度結算】${S.y}年冠軍騎師：${jt}｜冠軍練馬師：${tt}。已列入永久紀錄。`);
+}
 /** 跨年：年齡 +1、能力衰退、15 歲上限 */
 function yearTick(rep){
   S.horses.forEach(h=>{
@@ -1825,7 +1911,7 @@ function buildRunners(race){
   race.npcs.slice(0,need).forEach(n=>{
     list.push({
       name:n.name,zh:n.zh,sex:n.sex,age:n.age,rank:n.rank,st:n.st,apt:n.apt,growth:n.growth,ped:n.ped,
-      jid:n.jid,tactic:n.tactic,fatigue:n.fatigue,cond:n.cond,injury:null,isMe:false
+      jid:n.jid,tr:n.tr||trainerForName(n.name),tactic:n.tactic,fatigue:n.fatigue,cond:n.cond,injury:null,isMe:false
     });
   });
   race.entries.forEach(e=>{
@@ -1833,7 +1919,7 @@ function buildRunners(race){
     if(!h) return;
     list.push({
       hid:h.id,name:h.name,zh:h.zh,sex:h.sex,age:h.age,rank:h.rank,st:h.st,apt:h.apt,growth:h.growth,ped:h.ped,
-      jid:e.jid,tactic:e.tactic,fatigue:h.fatigue,cond:h.cond,injury:h.injury,isMe:true
+      jid:e.jid,tr:'my',tactic:e.tactic,fatigue:h.fatigue,cond:h.cond,injury:h.injury,isMe:true
     });
   });
   /* 枠順抽籤：以賽事 id 作種子的穩定洗牌（自家馬不會總在最外檔） */
@@ -2067,6 +2153,13 @@ function awardPrizes(race){
   const res=race.result;
   res.order.forEach((idx,pos)=>{
     const r=res.runners[idx];
+    /* 冠軍騎師／練馬師榜：全場頭馬都計（含 NPC 馬） */
+    if(pos===0){
+      if(!S.stand) S.stand={y:S.y,j:{},t:{}};
+      if(S.stand.y!==S.y) S.stand={y:S.y,j:{},t:{}};
+      if(r.jid) S.stand.j[r.jid]=(S.stand.j[r.jid]||0)+1;
+      if(r.tr) S.stand.t[r.tr]=(S.stand.t[r.tr]||0)+1;
+    }
     if(!r.isMe) return;
     const h=horseById(r.hid); if(!h) return;
     h.starts++;
@@ -3235,6 +3328,45 @@ function recordsHTML(){
         </details>
       </div>`;
     });
+  }
+
+  /* ===== 冠軍騎師榜・冠軍練馬師榜 ===== */
+  {
+    const st=(S.stand&&S.stand.y===S.y)?S.stand:{y:S.y,j:{},t:{}};
+    const rows=obj=>Object.keys(obj||{}).map(k=>({id:k,w:obj[k]})).sort((a,b)=>b.w-a.w);
+    const jr=rows(st.j), tr=rows(st.t);
+    const left=Math.max(0,49-S.w);
+    h+='<div class="sec">🏆 冠軍騎師榜・冠軍練馬師榜</div>';
+    h+=`<div class="card" style="padding:7px 9px"><div class="sub">${S.y}年賽季（第 ${S.w} 週／${monthOfWeek(S.w)}月）｜每年第 48 週（12 月尾）結算，冠軍永久保留${left?`｜距結算 ${left} 週`:'｜本週結算'}｜已結算 ${st.races||0} 場<br>每週全球約 30–42 場（日本各馬場＋海外），頭馬即時計入榜分</div></div>`;
+    const board=(title,list,mine)=>{
+      let o=`<div class="card" style="padding:5px 8px;flex:1;min-width:0"><div class="sub" style="color:#ffe9a8;font-weight:700;margin-bottom:3px">${title}</div>`;
+      if(!list.length) o+='<div class="sub">本季尚未有頭馬</div>';
+      else{
+        o+='<table class="tbl">';
+        list.slice(0,8).forEach((x,i)=>{
+          const isMe=x.id===mine;
+          o+=`<tr${isMe?' style="background:rgba(240,201,74,.10)"':''}><td style="width:16px;color:${i===0?'#ffe9a8':'#8fbfa0'}">${i+1}</td>
+            <td style="font-size:10.5px">${x.id===mine?'自家馬房':(mine==='my'?trainerTag(x.id):jockeyAnyTag(x.id))}</td>
+            <td class="num" style="color:${i===0?'#ffe9a8':'#d9e7dd'}">${x.w}</td></tr>`;
+        });
+        o+='</table>';
+      }
+      return o+'</div>';
+    };
+    h+='<div class="row" style="gap:6px;align-items:flex-start">'+board('👤 騎師榜',jr,null)+board('🏠 練馬師榜',tr,'my')+'</div>';
+
+    if((S.champions||[]).length){
+      h+='<div class="sec" style="font-size:11px">歷屆冠軍（永久紀錄）</div>';
+      h+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>年份</th><th>冠軍騎師</th><th>冠軍練馬師</th></tr>';
+      S.champions.slice().reverse().forEach(c=>{
+        const j=c.j?`${jockeyById(c.j.id).name}<span class="sub" style="font-size:9px"> ${c.j.w}勝</span>`:'—';
+        const t=c.t?`${trainerById(c.t.id).name}<span class="sub" style="font-size:9px"> ${c.t.w}勝</span>`:'—';
+        h+=`<tr><td class="mono">${c.y}</td><td style="font-size:10.5px">${j}</td><td style="font-size:10.5px">${t}</td></tr>`;
+      });
+      h+='</table></div>';
+    }else{
+      h+='<div class="empty">尚未有結算紀錄。每年 12 月尾自動結算，冠軍騎師與冠軍練馬師永久保存。</div>';
+    }
   }
 
   /* ===== 馬場紀錄 ===== */
