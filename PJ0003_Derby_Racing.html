@@ -1679,11 +1679,13 @@ function genWeeklyRaces(){
 }
 
 /* ============ §8-2 賠率 ============ */
+/* 步速曲線（真實尺度）：前後段差距僅約 ±2%，中途馬群全長約 40–50m，
+   後上馬於最後彎道前不會被拉開到 100m 以上 */
 const PACE={
-  escape:[[0,1.15],[0.45,1.04],[1,0.93]],
-  lead:  [[0,1.07],[0.45,1.02],[1,0.96]],
-  mid:   [[0,0.96],[0.45,1.00],[1,1.06]],
-  closer:[[0,0.90],[0.45,1.01],[1,1.11]]
+  escape:[[0,1.022],[0.45,1.008],[1,0.978]],
+  lead:  [[0,1.011],[0.45,1.003],[1,0.990]],
+  mid:   [[0,0.997],[0.45,1.000],[1,1.009]],
+  closer:[[0,0.989],[0.45,1.001],[1,1.014]]
 };
 function paceAt(arr,ph){
   for(let i=1;i<arr.length;i++){
@@ -1827,7 +1829,8 @@ function simulate(race,runners){
     const stScore=r.st.st*0.55+r.st.gu*0.2+r.st.co*0.25;
     const deficit=clamp((need*26-stScore)/45,0,1);   // 距離超過耐力負荷 → 末段失速
     // 速度基準：以 60 分為中心，每點能力差 0.2% 速度（避免能力差被過度放大）
-    const speedBase=1+(perf-60)*0.002;
+    /* 能力差對速度的影響：每點 0.1%（原 0.2% 會令弱馬落後 150m 以上，不合現實） */
+    const speedBase=1+(perf-60)*0.0010;
     let t=0; const times=[], cum=[0];
     for(let i=0;i<segs;i++){
       const ph=(i+0.5)/segs;
@@ -3681,8 +3684,8 @@ function drawRace(){
   /* 鏡頭：依馬群實際散開幅度自動伸縮，確保每匹馬之間的距離看得清 */
   const tail=fr.reduce((m,v)=>Math.min(m,v),1);
   const spread=leader-tail;
-  const span=clamp(spread/0.58,0.22,0.70);
-  const camX=clamp(leader-span*0.70,-span*0.08,1-span*0.94);
+  const span=clamp(spread/0.45,0.05,0.70);
+  const camX=clamp(leader-span*0.70,-span*0.08,1-span*0.84);
   const toX=v=>(v-camX)/span*W;
 
   /* 彎道判定 → 畫面傾斜 */
