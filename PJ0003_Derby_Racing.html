@@ -2266,7 +2266,7 @@ function stableCard(h){
       ${horseFace(h,54)}
       <div style="flex:1;min-width:0">
       <div class="nm">${nm(h)}</div>
-      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span>${h.magic?'<span class="tag good">💉神針 102</span>':''}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span>${h.magic?'<span class="tag good">💉神針 ×'+(h.needle||1)+'</span>':(h.needle?'<span class="tag">💉已注 '+(h.needle||0)+' 次</span>':'')}</div>
       </div>
       <span class="badge b-${classBadge(h)}">${classLabel(h)}</span>
     </div>
@@ -2298,18 +2298,23 @@ function stableCard(h){
     </div>
   </div>`;
 }
-/* ---- 神奇補針：全部能力直升 102、疲勞恆 0、出賽不受傷 ---- */
+/* ---- 神奇補針：可累積，第 n 次＝藥力 n 倍（1 次→102，2 次→2 倍，3 次→3 倍…，上限 150） ---- */
+const NEEDLE_CAP=150;
+function needleGain(base,n){ return Math.min(NEEDLE_CAP, Math.round(base + (102-base)*n)); }
 function magiNeedle(hid){
   const h=horseById(hid); if(!h) return;
-  if(h.magic){ toast(`${nm(h)} 已打過神奇補針`); return; }
-  if(!confirm(`為「${nm(h)}」注射神奇補針？\n\n・全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）立即升至 102\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力自動回復原本數值（疲勞仍保持 0）`)) return;
+  if(h.magic){ toast(`${nm(h)} 藥力未退，出賽後方可再注射`); return; }
+  const had=h.needle||0, nx=had+1;
+  const sample=needleGain(h.st.sp,nx);
+  if(!confirm(`為「${nm(h)}」注射神奇補針？（第 ${nx} 次）\n\n・藥力可累積：第 1 次→102，第 2 次→2 倍，第 3 次→3 倍…（能力上限 ${NEEDLE_CAP}）\n・今次全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）約升至 ${sample}\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力回復原本數值（疲勞仍 0），注射次數會保留，下次藥力再翻一倍`)) return;
   h.magicBase={st:Object.assign({},h.st),apt:Object.assign({},h.apt),w:S.absWeek};
-  ST_KEYS.forEach(k=>{ h.st[k]=102; });
-  Object.keys(h.apt).forEach(k=>{ h.apt[k]=102; });
+  h.needle=nx;
+  ST_KEYS.forEach(k=>{ h.st[k]=needleGain(h.magicBase.st[k],nx); });
+  Object.keys(h.apt).forEach(k=>{ h.apt[k]=needleGain(h.magicBase.apt[k],nx); });
   h.fatigue=0; h.cond=100; h.injury=null; h.magic=true;
   h.train='rest'; h.trainW=S.absWeek;
-  addNews(`【神蹟】${h.name} 接受了神奇補針，能力全面提升至 102，自此不知疲勞、不受傷患困擾。`);
-  toast(`${nm(h)}：全部能力 102，疲勞永久 0 💉`);
+  addNews(`【神蹟】${h.name} 接受了第 ${nx} 支神奇補針（藥力 ${nx} 倍），能力全面提升，自此不知疲勞、不受傷患困擾。`);
+  toast(`${nm(h)}：藥力 ×${nx}，能力升至 ${sample}（上限 ${NEEDLE_CAP}）💉`);
   save(); renderAll();
 }
 /* 神奇補針藥力消退：能力回復原值，疲勞仍 0、不受傷患（每次出賽後觸發，可再次注射） */
@@ -2321,8 +2326,8 @@ function restoreMagic(h){
   }
   h.magic=false; delete h.magicBase;
   h.fatigue=0; h.cond=100; h.injury=null;
-  addNews(`【藥效消退】${h.name} 的神奇補針已過，能力回復原本數值（疲勞 0、無傷患）。`);
-  toast(`${nm(h)}：神針藥效已退，能力回復原值（可再注射）`);
+  addNews(`【藥效消退】${h.name} 的神奇補針已過，能力回復原本數值（疲勞 0、無傷患）。下次注射藥力 ×${(h.needle||1)+1}。`);
+  toast(`${nm(h)}：藥效已退，能力回復原值（再注射藥力 ×${(h.needle||1)+1}）`);
 }
 function setTrain(hid,k){
   const h=horseById(hid); if(!h) return;
@@ -2638,6 +2643,7 @@ function openHorse(hid){
   html+='<div class="sec">能力</div>'+ST_KEYS.map(k=>statBar(k,h)).join('');
   html+='<div class="sec">適性</div><div class="row wrap" style="gap:4px">'+
     `<span class="tag">草地 ${h.apt.turf}</span><span class="tag">泥地 ${h.apt.dirt}</span>`+
+    (h.needle?`<span class="tag good">💉補針 ${h.needle} 次（下一支 ×${h.needle+1}）</span>`:'')+
     `<span class="tag">短 ${h.apt.short}</span><span class="tag">中 ${h.apt.mid}</span><span class="tag">長 ${h.apt.long}</span>`+
     STYLES.map(st=>`<span class="tag">${st[1]} ${aptStyle(h,st[0])}</span>`).join('')+
     '</div>';
