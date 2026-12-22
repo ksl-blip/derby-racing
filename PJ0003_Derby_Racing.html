@@ -85,6 +85,7 @@ body{
 .stat .bar{flex:1;height:7px;background:#081c10;border:1px solid #1d4029;overflow:hidden}
 .stat .bar i{display:block;height:100%;background:linear-gradient(90deg,#2f7d4b,#8ed07a);transition:width .25s}
 .stat .bar i.hi{background:linear-gradient(90deg,#a8801f,#f0d68a)}
+.stat .val b.ovf{display:inline-block;margin-left:4px;padding:0 3px;border-radius:3px;background:#3b2f08;border:1px solid #8a6f1c;color:#ffe9a8;font-size:8px;font-weight:700}
 .stat .val{width:52px;text-align:right;font-family:ui-monospace,Menlo,Consolas,monospace;color:#e2efdd;font-size:10px}
 .stat .val em{font-style:normal;color:#7fa98b}
 /* ---------- 一般按鈕 / 尺寸 ---------- */
@@ -2163,10 +2164,12 @@ function bestStyle(h){
 }
 function statBar(k,h){
   const v=Math.round(h.st[k]);
-  const col=v>=80?'background:linear-gradient(90deg,#a8801f,#f0d68a)':v>=60?'':'background:linear-gradient(90deg,#7a3f2a,#d08a5a)';
+  const over=v>100;
+  const col=over?'background:linear-gradient(90deg,#f0c94a,#fff3b0)':(v>=80?'background:linear-gradient(90deg,#a8801f,#f0d68a)':v>=60?'':'background:linear-gradient(90deg,#7a3f2a,#d08a5a)');
+  const w=Math.min(100,Math.max(0,v*(over?100/102:1)));   /* 破 100 時以 102 為滿格，仍看得出增長 */
   return `<div class="stat"><span class="lb">${ST_NAME[k]}</span>`+
-    `<span class="bar"><i style="width:${v}%;${col}"></i></span>`+
-    `<span class="val">${v}<em> ${letter(v)}</em></span></div>`;
+    `<span class="bar"><i style="width:${w}%;${col}"></i></span>`+
+    `<span class="val">${v}<em> ${letter(v)}</em></span>${over?`<b class="ovf">+${v-100}</b>`:''}</div>`;
 }
 
 /* ============ §9-2 主渲染 ============ */
@@ -2299,14 +2302,14 @@ function stableCard(h){
   </div>`;
 }
 /* ---- 神奇補針：可累積，第 n 次＝藥力 n 倍（1 次→102，2 次→2 倍，3 次→3 倍…，上限 150） ---- */
-const NEEDLE_CAP=150;
-function needleGain(base,n){ return Math.min(NEEDLE_CAP, Math.round(base + (102-base)*n)); }
+const NEEDLE_CAP=1020;                       /* 最多 10 支（102×10），避免無限通脹 */
+function needleGain(base,n){ return Math.min(NEEDLE_CAP, 102*n); }
 function magiNeedle(hid){
   const h=horseById(hid); if(!h) return;
   if(h.magic){ toast(`${nm(h)} 藥力未退，出賽後方可再注射`); return; }
   const had=h.needle||0, nx=had+1;
   const sample=needleGain(h.st.sp,nx);
-  if(!confirm(`為「${nm(h)}」注射神奇補針？（第 ${nx} 次）\n\n・藥力可累積：第 1 次→102，第 2 次→2 倍，第 3 次→3 倍…（能力上限 ${NEEDLE_CAP}）\n・今次全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）約升至 ${sample}\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力回復原本數值（疲勞仍 0），注射次數會保留，下次藥力再翻一倍`)) return;
+  if(!confirm(`為「${nm(h)}」注射神奇補針？（第 ${nx} 次）\n\n・藥力可累積：第 1 次→102，第 2 次→204，第 3 次→306…（每次 +102，上限 ${NEEDLE_CAP}）\n・今次全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）全部升至 ${sample}\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力回復原本數值（疲勞仍 0），注射次數會保留，下次藥力再翻一倍`)) return;
   h.magicBase={st:Object.assign({},h.st),apt:Object.assign({},h.apt),w:S.absWeek};
   h.needle=nx;
   ST_KEYS.forEach(k=>{ h.st[k]=needleGain(h.magicBase.st[k],nx); });
@@ -2314,7 +2317,7 @@ function magiNeedle(hid){
   h.fatigue=0; h.cond=100; h.injury=null; h.magic=true;
   h.train='rest'; h.trainW=S.absWeek;
   addNews(`【神蹟】${h.name} 接受了第 ${nx} 支神奇補針（藥力 ${nx} 倍），能力全面提升，自此不知疲勞、不受傷患困擾。`);
-  toast(`${nm(h)}：藥力 ×${nx}，能力升至 ${sample}（上限 ${NEEDLE_CAP}）💉`);
+  toast(`${nm(h)}：藥力 ×${nx}，全部能力 ${sample}（+${Math.max(0,sample-102*(nx-1))}）💉`);
   save(); renderAll();
 }
 /* 神奇補針藥力消退：能力回復原值，疲勞仍 0、不受傷患（每次出賽後觸發，可再次注射） */
