@@ -180,6 +180,7 @@ input:focus,select:focus{border-color:#c9a54a}
 .race-hud span:last-child{text-align:right;color:#f0d68a}
 .race-result{flex:1;overflow:auto;padding:10px 10px calc(16px + env(safe-area-inset-bottom))}
 .res-title{font-size:13px;letter-spacing:2px;color:var(--gold);margin:4px 0 8px;text-align:center}
+.jflag{font-size:8px;border:1px solid #3c6a4e;color:#a9c9b1;padding:0 3px;margin-left:4px;border-radius:2px;vertical-align:1px;letter-spacing:0}
 .jen{font-size:8.5px;color:#8fb3a0;font-style:italic;margin-left:4px;letter-spacing:.2px}
 .en{display:block;font-size:9px;letter-spacing:.3px;color:#8fb3a0;font-weight:400;margin-top:1px;white-space:normal;overflow:visible;text-overflow:clip;font-style:italic}
 .res-me{background:linear-gradient(#2a4a1c,#1b3312);border:1px solid #6a9a3f;padding:7px 9px;margin-bottom:8px;font-size:12px}
@@ -474,39 +475,55 @@ const JOCKEYS=[
 ];
 /* ---- 國際知名騎師（世界級星級，騎乘費高昂，各地 G1 常客）---- */
 const INTL_JOCKEYS=[
-  {id:'w1',name:'R.ムーア',en:'Ryan Moore',flag:'🇬🇧',ab:96,style:'mid',fee:900000,
+  {id:'w1',name:'R.ムーア',en:'Ryan Moore',flag:'英',ab:96,style:'mid',fee:900000,
    note:'英國冠軍級。步速閱讀與位取皆屬頂尖，居中／後上通吃。'},
-  {id:'w2',name:'C.ルメール',en:'Christophe Lemaire',flag:'🇫🇷',ab:96,style:'mid',fee:850000,
+  {id:'w2',name:'C.ルメール',en:'Christophe Lemaire',flag:'法',ab:96,style:'mid',fee:850000,
    note:'日本冠軍常客。終直判斷極準，任何場地皆宜。'},
-  {id:'w3',name:'J.モレイラ',en:'Joao Moreira',flag:'🇧🇷',ab:95,style:'escape',fee:800000,
+  {id:'w3',name:'J.モレイラ',en:'Joao Moreira',flag:'巴',ab:95,style:'escape',fee:800000,
    note:'「魔法之男」。出閘極快，領放操控出神入化。'},
-  {id:'w4',name:'武 豊',en:'Yutaka Take',flag:'🇯🇵',ab:95,style:'closer',fee:750000,
+  {id:'w4',name:'武 豊',en:'Yutaka Take',flag:'日',ab:95,style:'closer',fee:750000,
    note:'日本傳奇。海外遠征經驗豐富，後上爆發力驚人。'},
-  {id:'w5',name:'Z.パートン',en:'Zac Purton',flag:'🇦🇺',ab:94,style:'lead',fee:780000,
+  {id:'w5',name:'Z.パートン',en:'Zac Purton',flag:'澳',ab:94,style:'lead',fee:780000,
    note:'香港冠軍。前速控制與埋門衝刺兼備。'},
-  {id:'w6',name:'W.ビュイック',en:'William Buick',flag:'🇬🇧',ab:94,style:'lead',fee:750000,
+  {id:'w6',name:'W.ビュイック',en:'William Buick',flag:'英',ab:94,style:'lead',fee:750000,
    note:'高多芬主帥。長途節奏掌控一流。'},
-  {id:'w7',name:'F.デットーリ',en:'Frankie Dettori',flag:'🇮🇹',ab:93,style:'closer',fee:700000,
+  {id:'w7',name:'F.デットーリ',en:'Frankie Dettori',flag:'意',ab:93,style:'closer',fee:700000,
    note:'傳奇老將。大賽經驗無人能及，直路膽識驚人。'},
-  {id:'w8',name:'C.スミヨン',en:'Christophe Soumillon',flag:'🇧🇪',ab:93,style:'closer',fee:700000,
+  {id:'w8',name:'C.スミヨン',en:'Christophe Soumillon',flag:'比',ab:93,style:'closer',fee:700000,
    note:'法國頂級。擅長留後一氣呵成。'},
-  {id:'w9',name:'J.マクドナルド',en:'James McDonald',flag:'🇳🇿',ab:93,style:'mid',fee:700000,
+  {id:'w9',name:'J.マクドナルド',en:'James McDonald',flag:'紐',ab:93,style:'mid',fee:700000,
    note:'紐西蘭之星。悉尼／墨爾本大賽常勝。'},
-  {id:'w10',name:'O.マーフィー',en:'Oisin Murphy',flag:'🇬🇧',ab:92,style:'mid',fee:650000,
+  {id:'w10',name:'O.マーフィー',en:'Oisin Murphy',flag:'英',ab:92,style:'mid',fee:650000,
    note:'英國冠軍。搶位積極，泥地亦能應付。'},
-  {id:'w11',name:'H.ボウマン',en:'Hugh Bowman',flag:'🇦🇺',ab:91,style:'closer',fee:600000,
+  {id:'w11',name:'H.ボウマン',en:'Hugh Bowman',flag:'澳',ab:91,style:'closer',fee:600000,
    note:'澳洲名將。長直路後上威力最大。'},
-  {id:'w12',name:'M.ギュイヨン',en:'Maxime Guyon',flag:'🇫🇷',ab:90,style:'mid',fee:520000,
+  {id:'w12',name:'M.ギュイヨン',en:'Maxime Guyon',flag:'法',ab:90,style:'mid',fee:520000,
    note:'法國主力。輕磅上陣時發揮穩定。'}
 ];
 INTL_JOCKEYS.forEach(j=>JOCKEYS.push(j));
-/* 其餘 29 名現役騎師（能力 88 → 46，能力愈高騎乘費愈貴）；9＋12＋29＝50 名 */
+/* ---- 香港華人騎師（以中文名顯示，附英文名與特區旗）---- */
+const HK_JOCKEYS=[
+  {id:'h1',name:'何澤堯',en:'Vincent Ho',flag:'港',ab:88,style:'mid',fee:420000,
+   note:'香港華人首席。策騎「金鎗六十」等頂級馬，終直判斷冷靜。'},
+  {id:'h2',name:'梁家俊',en:'Derek Leung',flag:'港',ab:84,style:'lead',fee:300000,
+   note:'本地老手。前速掌握穩定，泥地特佳。'},
+  {id:'h3',name:'潘明輝',en:'Matthew Poon',flag:'港',ab:82,style:'closer',fee:260000,
+   note:'後上型華將。輕磅上陣時爆發力強。'},
+  {id:'h4',name:'楊明綸',en:'Keith Yeung',flag:'港',ab:80,style:'mid',fee:220000,
+   note:'全能型本地騎師，失誤少、搶位準。'},
+  {id:'h5',name:'黃皓楠',en:'Victor Wong',flag:'港',ab:76,style:'escape',fee:160000,
+   note:'領放膽識不錯，狀態起伏較大。'},
+  {id:'h6',name:'蔣嘉琦',en:'Kei Chiong',flag:'港',ab:74,style:'lead',fee:140000,
+   note:'香港首位本地女騎師，減磅上陣有優勢。'}
+];
+HK_JOCKEYS.forEach(j=>JOCKEYS.push(j));
+/* 其餘 23 名現役騎師（能力 88 → 46，能力愈高騎乘費愈貴）；9＋12＋6＋23＝50 名 */
 (function(){
   let seed=20260401>>>0;
   const rnd=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
   const used={};
   JOCKEYS.forEach(j=>{ used[j.name]=1; });
-  for(let i=0;i<29;i++){
+  for(let i=0;i<23;i++){
     let name='';
     for(let tries=0;tries<60;tries++){
       const sur=JK_SUR[(i*3+tries)%JK_SUR.length];
@@ -2663,7 +2680,7 @@ function raceDetailHTML(r){
     h+=`<div class="run ${sel?'sel':''} ${run.isMe?'me':''}" onclick="tapRunner(${i})">
       <span class="waku" style="background:${WAKU[i%WAKU.length]};color:${wakuText(i%8)};border-color:${run.isMe?'#c9a54a':'#2a5a3c'}">${i+1}</span>
       <span><span class="rn">${nm(run)}${run.isMe?' ★':''}</span><br>
-        <span class="rj">${j.name}${j.flag?j.flag:''}${jockeyEN(j)}｜${STYLE_NAME[run.tactic]}${j.allow?'｜▲'+j.allow+'kg':''}</span></span>
+        <span class="rj">${j.name}${j.flag?`<span class="jflag">${j.flag}</span>`:''}${jockeyEN(j)}｜${STYLE_NAME[run.tactic]}${j.allow?'｜▲'+j.allow+'kg':''}</span></span>
       <span class="cdbox"><b class="${condCls(run.cond)}">${condSym(run.cond)}</b><i>疲${Math.round(run.fatigue)}</i></span>
       <span class="ro">${pay.win[i].toFixed(1)}</span>
     </div>`;
@@ -2856,7 +2873,7 @@ function openEnter(rid){
     JOCKEYS.slice().sort((a,b)=>(b.own?1:0)-(a.own?1:0)||b.ab-a.ab).forEach((j,i)=>{
       html+=`<label class="jitem ${j.own?'own':''}">
         <input type="radio" name="jk" value="${j.id}" ${i===0?'checked':''}>
-        <span class="jn">${j.name}${j.flag?' '+j.flag:''}${jockeyEN(j)}${j.own?'　<span class="tag gold">專屬</span>':''}</span>
+        <span class="jn">${j.name}${j.flag?`<span class="jflag">${j.flag}</span>`:''}${jockeyEN(j)}${j.own?'　<span class="tag gold">專屬</span>':''}</span>
         <span class="jb">${j.ab}</span><span class="js">${STYLE_NAME[j.style]}</span>
         ${j.allow?`<span class="tag gold">▲${j.allow}kg</span>`:''}
         <span class="jr">${yen(j.fee)}</span></label>`;
