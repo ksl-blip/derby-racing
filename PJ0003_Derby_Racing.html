@@ -2919,6 +2919,7 @@ function raceDetailHTML(r){
       h+=`<div class="card" style="padding:7px 9px"><div class="row">
         <div class="nm" style="font-size:12px">${nm(hh)}</div><div class="sp"></div>
         <span class="sub">${jockeyLabel(j)}／${STYLE_NAME[e.tactic]}</span>
+        ${hh.magic?'<span class="tag good">💉本場 105</span>':'<span class="tag">未打針</span>'}
         <span class="cdbox" style="flex-direction:row;gap:2px;align-items:center"><b class="${condCls(hh.cond)}">${condSym(hh.cond)}</b><i>疲${Math.round(hh.fatigue)}</i></span>
         <button class="xs red" onclick="cancelEntry('${r.id}','${hh.id}')">取消</button></div></div>`;
     });
