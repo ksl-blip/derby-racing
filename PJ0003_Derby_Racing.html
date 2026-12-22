@@ -262,6 +262,8 @@ input:focus,select:focus{border-color:#c9a54a}
 .gtag.g2{border-color:#b8c8d8;color:#dce8f2}
 .gtag.g3{border-color:#c88a5a;color:#f0c9a8}
 /* ===== 頒獎儀式 ===== */
+.hlog{border-bottom:1px dotted #1e4229;padding:5px 0}
+.hlog:last-child{border-bottom:none}
 #ceremony{position:fixed;inset:0;z-index:400;display:flex;align-items:center;justify-content:center;
   background:radial-gradient(circle at 50% 40%,rgba(10,40,24,.9),rgba(2,8,5,.96));opacity:0;transition:opacity .25s}
 #ceremony.on{opacity:1}
@@ -560,7 +562,7 @@ function jockeyEN(j){ return j&&j.en?`<span class="jen">${j.en}</span>`:''; }
 function aptOf(turf,dirt,dist,style){
   const a={turf:turf,dirt:dirt};
   ['short','mid','long'].forEach(k=>a[k]=dist[k]);
-  ['escape','lead','mid','closer'].forEach(k=>a[k]=style[k]);
+  ['escape','lead','mid','closer'].forEach(k=>a['st_'+k]=style[k]);   /* 跑法適性另存 st_*，勿與距離 mid 撞鍵 */
   return a;
 }
 const SIRE_MARKET=[
@@ -850,7 +852,7 @@ function genApt(){
   a.turf = surf==='turf'? ri(62,96) : ri(18,58);
   a.dirt = surf==='dirt'? ri(62,96) : ri(15,52);
   ['short','mid','long'].forEach(k=>{ a[k]= k===dist? ri(68,95) : ri(20,64); });
-  ['escape','lead','mid','closer'].forEach(k=>{ a[k]= k===style? ri(70,95) : ri(18,62); });
+  ['escape','lead','mid','closer'].forEach(k=>{ a['st_'+k]= k===style? ri(70,95) : ri(18,62); });
   return a;
 }
 function randomPed(){
@@ -1111,6 +1113,10 @@ function load(){
 function migrateHorses(){
   (S.horses||[]).forEach(h=>{
     if(h.loc==='npc') return;
+    if(h.apt&&h.apt.st_mid==null){          /* 舊存檔：跑法適性曾與距離 mid 共用鍵，補回並還原中距離 */
+      ['escape','lead','mid','closer'].forEach(k=>{ h.apt['st_'+k]=h.apt[k]!=null?h.apt[k]:60; });
+      h.apt.mid=clamp(Math.round(((h.apt.short||60)+(h.apt.long||60))/2),8,99);
+    }
     if(!h.starts&&!h.wins&&h.bred&&h.rank>0){
       h.wins=Math.min(h.rank,5);
       h.starts=h.wins+ri(0,4);
@@ -1154,13 +1160,21 @@ function ageDecline(h){
   const over=h.age-peak;
   return clamp(1 - over*(0.010 + (100-h.st.co)/100*0.010), 0.62, 1);
 }
+/** 跑法適性（舊存檔回退：st_ 前綴未存在時暫用原鍵） */
+function aptStyle(h,style){
+  if(!h||!h.apt) return 50;
+  const v=h.apt['st_'+style];
+  if(v!=null) return v;
+  const w=h.apt[style];
+  return w!=null?w:50;
+}
 /** 賽事用綜合發揮值（內部公式，非絕對勝負） */
 function racePerf(h,race,tactic,jockey,extra){
   extra=extra||{};
   const base=horseRating(h);
   const aptS=race.surface==='turf'?h.apt.turf:h.apt.dirt;
   const aptD=h.apt[distClass(race.dist)];
-  const aptT=h.apt[tactic]||50;
+  const aptT=aptStyle(h,tactic);
   let v=base*(0.845 + 0.095*(aptS/100) + 0.095*(aptD/100) + 0.075*(aptT/100));
   const jb=jockey?jockey.ab:70;
   v*= 0.952 + 0.085*(jb/100);
@@ -1389,8 +1403,13 @@ function inherit(dam,sire){
   });
   // 適性遺傳：父母平均 ± 8
   const apt={};
-  ['turf','dirt','short','mid','long','escape','lead','mid','closer'].forEach(k=>{
-    apt[k]=clamp(Math.round((dam.apt[k]+sire.apt[k])/2 + gauss(0,8)),8,99);
+  const ap=dam.apt||{}, as=sire.apt||{}, av=(o,k)=>o[k]!=null?o[k]:60;
+  ['turf','dirt','short','mid','long'].forEach(k=>{
+    apt[k]=clamp(Math.round((av(ap,k)+av(as,k))/2 + gauss(0,8)),8,99);
+  });
+  STYLES.forEach(st=>{
+    const k='st_'+st[0];
+    apt[k]=clamp(Math.round((av(ap,k)+av(as,k))/2 + gauss(0,8)),8,99);
   });
   // 成長型：遺傳或突變
   let growth;
@@ -1558,7 +1577,7 @@ function makeNPC(gid,cond){
     growth:pick(['早熟','普通','普通','晚成'])
   });
   // 跑法：取自身最強適性跑法，三成機會隨機
-  let tactic=STYLES.map(s=>[s[0],h.apt[s[0]]]).sort((a,b)=>b[1]-a[1])[0][0];
+  let tactic=STYLES.map(s=>[s[0],aptStyle(h,s[0])]).sort((a,b)=>b[1]-a[1])[0][0];
   if(Math.random()<0.3) tactic=pick(['escape','lead','mid','closer']);
   // 騎師：級別越高越可能請到大牌
   let jid;
@@ -1866,6 +1885,15 @@ function laneAt(info,f){
 }
 
 /* ============ §8-4 賽事模擬 ============ */
+const _PACE_MEAN={};
+function paceMean(pace){
+  const key=pace===PACE.escape?'e':(pace===PACE.lead?'l':(pace===PACE.mid?'m':'c'));
+  if(_PACE_MEAN[key]!=null) return _PACE_MEAN[key];
+  let sum=0;
+  for(let i=0;i<24;i++) sum+=1/paceAt(pace,(i+0.5)/24);
+  _PACE_MEAN[key]=sum/24;
+  return _PACE_MEAN[key];
+}
 function simulate(race,runners){
   const dist=race.dist, segs=24;
   const cc=courseOf(race);
@@ -1883,17 +1911,20 @@ function simulate(race,runners){
     // 速度基準：以 60 分為中心，每點能力差 0.2% 速度（避免能力差被過度放大）
     /* 能力差對速度的影響：每點 0.1%（原 0.2% 會令弱馬落後 150m 以上，不合現實） */
     const speedBase=1+(perf-60)*0.0010;
+    /* 各跑法曲線的時間積分略有差異（逃最快／追最慢約 0.15%），先除掉以免跑法本身偷步 */
+    const paceNorm=paceMean(pace);
     let t=0; const times=[], cum=[0];
     for(let i=0;i<segs;i++){
       const ph=(i+0.5)/segs;
       const pv=paceAt(pace,ph);
       const late=Math.max(0,(ph-0.42)/0.58);
       const fade=1-deficit*0.30*late*late;
-      const jit=1+gauss(0,0.012);
+      const jit=1+gauss(0,0.009);
       const v=Math.max(0.3,speedBase*pv*fade*jit);
       t+=(dist/segs)/v;
       times.push(t); cum.push((i+1)/segs);
     }
+    if(paceNorm>0){ t/=paceNorm; for(let i=0;i<times.length;i++) times[i]/=paceNorm; }
     return {r:r,perf:perf,total:t,times:times,cum:cum};
   });
   // 換算成真實秒數：基準＝該馬場該距離的紀錄時間，再依出賽水準調整
@@ -2010,6 +2041,27 @@ function settleBets(race){
   race.betLogs=logs;
   return logs;
 }
+/* ---- 經典馬：G1 勝出超過 3 場 → 列入殿堂，永久保留詳列戰績 ---- */
+function isClassic(h){ return !!(h&&h.grec&&h.grec.g1&&h.grec.g1.w>3); }
+function markClassic(h,race){
+  if(!isClassic(h)) return;
+  S.classic=S.classic||[];
+  let c=S.classic.find(x=>x.id===h.id);
+  const first=!c;
+  if(first){ c={id:h.id,at:{y:S.y,w:S.w}}; S.classic.push(c); }
+  c.name=h.name; c.zh=h.zh||''; c.sex=h.sex; c.born=h.born||null; c.growth=h.growth;
+  c.coat=h.coat||'鹿毛'; c.marks=Object.assign({},h.marks||{});
+  c.g1w=h.grec.g1?h.grec.g1.w:0; c.wins=h.wins; c.starts=h.starts; c.prize=h.prize;
+  c.rating=Math.round(horseRating(h)); c.rank=h.rank||0;
+  c.ped=Object.assign({},h.ped||{}); c.st=Object.assign({},h.st||{}); c.apt=Object.assign({},h.apt||{});
+  c.hist=(h.history||[]).slice(-120);
+  if(first){
+    addNews('★ '+(h.name)+' 以 G1 '+c.g1w+' 勝成為經典馬，列入殿堂。');
+    if(race) race.classicNews=true;
+  }
+}
+function classicOf(id){ return (S.classic||[]).find(x=>x.id===id)||null; }
+
 function awardPrizes(race){
   const res=race.result;
   res.order.forEach((idx,pos)=>{
@@ -2036,8 +2088,11 @@ function awardPrizes(race){
     h.cond = h.magic ? 100 : clamp(h.cond-ri(6,14),0,100);
     h.bred=true;
     h.history.push({y:race.y,w:race.w,name:race.name,zhName:h.zh||h.name,grade:race.grade,gid:race.gid,pos:pos+1,dist:race.dist,surface:race.surface,prize:prize,time:res.tmap[idx].total,
-      cpos:(res.cpos&&res.cpos[idx])||null, tac:r.tactic});
+      cpos:(res.cpos&&res.cpos[idx])||null, tac:r.tactic,
+      jid:r.jid||null, course:race.course||null,
+      gap:Math.max(0,(res.tmap[idx].total-(res.winnerTime||res.tmap[idx].total)))});
     if(h.history.length>500) h.history.shift();
+    markClassic(h,race);
     if(h.magic) restoreMagic(h);
     // 賽中受傷
     const risk=0.028+(h.fatigue>70?0.03:0)+(h.age>8?0.02:0);
@@ -2068,7 +2123,7 @@ function runRace(race,auto){
   race.prevRecord=cur?cur.t:null;
   if(!cur||t0<cur.t-0.05){
     const wn=race.result.runners[race.result.order[0]];
-    S.records[kk]={t:Math.round(t0*10)/10,horse:wn.name,y:S.y,w:S.w,grade:race.grade};
+    S.records[kk]={t:Math.round(t0*10)/10,horse:wn.name,hid:wn.hid||null,y:S.y,w:S.w,grade:race.grade};
     race.newRecord=true;
     if(cur) addNews('コースレコード更新：'+race.name+'　'+fmtTime(t0)+'（'+wn.name+'）');
   }
@@ -2104,7 +2159,7 @@ function badgeClass(rank){
   return 'c';
 }
 function bestStyle(h){
-  return STYLES.map(s=>[s[0],h.apt[s[0]]]).sort((a,b)=>b[1]-a[1])[0][0];
+  return STYLES.map(s=>[s[0],aptStyle(h,s[0])]).sort((a,b)=>b[1]-a[1])[0][0];
 }
 function statBar(k,h){
   const v=Math.round(h.st[k]);
@@ -2334,7 +2389,7 @@ function raceFit(h,r){
   const band=distClass(r.dist);
   const aptD=h.apt[band]||50;
   const aptS=h.apt[r.surface==='dirt'?'dirt':'turf']||50;
-  const aptT=h.apt[bestStyle(h)]||50;
+  const aptT=aptStyle(h,bestStyle(h));
   const g=gradeById(r.gid)||{rmin:0,rmax:0};
   const diff=((g.rmin+g.rmax)/2)*4.2;
   const bonus=Math.min(20,r.prize/14000000*2);
@@ -2567,7 +2622,7 @@ function openHorse(hid){
     <div style="flex:1;min-width:0">
       <div class="nm" style="font-size:17px">${nm(h)}</div>
       <div class="sub" style="margin-top:4px">${h.sex} ${h.age}歲｜${h.growth}｜${h.loc==='stable'?'馬房':(h.preg?'牧場（懷孕中）':'牧場')}</div>
-      <div class="row wrap" style="gap:3px;margin-top:5px">${coatTag(h)}<span class="tag">${markText(h)}</span><span class="tag">能力 ${Math.round(horseRating(h))}</span></div>
+      <div class="row wrap" style="gap:3px;margin-top:5px">${coatTag(h)}<span class="tag">${markText(h)}</span><span class="tag">能力 ${Math.round(horseRating(h))}</span>${isClassic(h)?'<span class="tag gold">🏆 經典馬</span>':''}</div>
     </div></div>`;
   html+=`<div class="kv"><span>毛色／性別</span><span>${h.coat||'鹿毛'}／${h.sex}（${h.age}歲）</span></div>`;
   html+=`<div class="kv"><span>特徵</span><span>${markText(h)}</span></div>`;
@@ -2584,7 +2639,7 @@ function openHorse(hid){
   html+='<div class="sec">適性</div><div class="row wrap" style="gap:4px">'+
     `<span class="tag">草地 ${h.apt.turf}</span><span class="tag">泥地 ${h.apt.dirt}</span>`+
     `<span class="tag">短 ${h.apt.short}</span><span class="tag">中 ${h.apt.mid}</span><span class="tag">長 ${h.apt.long}</span>`+
-    STYLES.map(st=>`<span class="tag">${st[1]} ${h.apt[st[0]]}</span>`).join('')+
+    STYLES.map(st=>`<span class="tag">${st[1]} ${aptStyle(h,st[0])}</span>`).join('')+
     '</div>';
   html+=`<div class="sec">血統</div><div class="card" style="font-size:11px;line-height:1.7">
     父：${h.ped.sire}<br>母：${h.ped.dam}<br>
@@ -2593,16 +2648,33 @@ function openHorse(hid){
   html+=`<div class="sec">出走紀錄（全 ${h.history.length} 場）</div>`;
   if(!h.history.length) html+='<div class="empty">尚未出賽</div>';
   else{
-    html+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>年月</th><th>賽事</th><th class="num">時間</th><th class="num">着順</th><th class="num">賞金</th></tr>';
-    h.history.slice().reverse().forEach(r=>{
-      html+=`<tr><td class="sub">${r.y}/${monthOfWeek(r.w)}</td><td>${r.name}<div class="sub">${r.dist}m${r.cpos?`｜${tacticName(r.tac)} ${r.cpos.join('-')}`:''}</div></td>
-        <td class="num mono">${r.time?fmtTime(r.time):'—'}</td>
-        <td class="num" style="color:${r.pos===1?'#ffe9a8':'#cfe4d5'}">${r.pos}着</td><td class="num">${r.prize?wan(r.prize):'—'}</td></tr>`;
-    });
-    html+='</table></div>';
+    html+='<div class="card" style="padding:5px 8px">';
+    h.history.slice().reverse().forEach(r=>{ html+=raceLogHTML(r); });
+    html+='</div>';
   }
   html+='<div class="btns" style="margin-top:10px"><button class="primary" onclick="closeModal()">關閉</button></div>';
   openModal(nm(h), html);
+}
+
+/* ---- 戰績單行（出走紀錄／最近賽事共用）---- */
+function jockeyOf(id){ return id?(JOCKEYS.find(j=>j.id===id)||null):null; }
+function jockeyTxt(id){
+  const j=jockeyOf(id);
+  if(!j) return '—';
+  return j.name+(j.en?' / '+j.en:'')+(j.allow?' ▲'+j.allow+'kg':'');
+}
+function raceLogHTML(r,horseLabel){
+  const gapTxt=(r.gap!==undefined&&r.gap!==null&&r.gap>0.05)?`（差 ${r.gap.toFixed(1)}s）`:'';
+  return `<div class="hlog">
+    <div class="row" style="gap:5px">
+      <span class="sub" style="min-width:50px">${r.y}/${monthOfWeek(r.w)}</span>
+      ${r.gid?`<span class="badge b-${gradeBadge(r.gid)}" style="font-size:8px;padding:0 4px;line-height:1.4">${r.grade}</span>`:''}
+      <div class="nm" style="font-size:11.5px;flex:1;min-width:0">${horseLabel?horseLabel+'　':''}${r.name}</div>
+      <span style="font-size:11px;font-weight:700;color:${r.pos===1?'#ffe9a8':'#cfe4d5'}">${r.pos}着</span>
+    </div>
+    <div class="sub">騎手 ${jockeyTxt(r.jid)}｜${r.course?r.course+'・':''}${r.surface==='dirt'?'ダ':'芝'}${r.dist}m</div>
+    <div class="sub mono">${r.time?fmtTime(r.time):'—'}${gapTxt}${r.cpos?'｜'+tacticName(r.tac)+' '+r.cpos.join('-'):''}${r.prize?'｜賞金 '+wan(r.prize):''}</div>
+  </div>`;
 }
 
 /* ============ §9-6 賽事列表 ============ */
@@ -3128,6 +3200,33 @@ function recordsHTML(){
     h+='</table></div>';
   }
 
+  /* ===== 經典馬殿堂 ===== */
+  {
+    const list=(S.classic||[]).slice().sort((a,b)=>b.g1w-a.g1w||b.prize-a.prize);
+    h+='<div class="sec">🏆 經典馬殿堂（G1 4 勝以上）</div>';
+    if(!list.length){
+      h+='<div class="empty">尚未有馬匹達 G1 4 勝。勝出超過 3 場一級賽即自動列入殿堂，戰績永久保留。</div>';
+    }
+    list.forEach(c=>{
+      const live=H(c.id)||null;
+      const view=live||c;
+      const hist=((live&&live.history&&live.history.length)?live.history:(c.hist||[]))||[];
+      h+=`<div class="card" style="padding:8px 9px;border-color:#6b5a20;background:linear-gradient(180deg,#16220f,#0d1e13)">
+        <div class="row" style="gap:9px;align-items:flex-start">
+          ${horseFace(view,46)}
+          <div style="flex:1;min-width:0">
+            <div class="row"><div class="nm" style="font-size:13.5px;color:#ffe9a8">${c.name}${c.zh?'　<span class="sub" style="font-size:10px">'+c.zh+'</span>':''}</div><div class="sp"></div><span class="tag gold">🏆 經典馬</span></div>
+            <div class="sub" style="margin-top:2px">${c.coat}・${c.sex}${c.born?'・'+c.born+'年生':''}｜${c.growth||''}｜能力 ${c.rating}</div>
+            <div class="sub">G1 <b style="color:#ffe9a8;font-size:12px">${c.g1w}</b> 勝｜通算 ${c.starts}戰 ${c.wins}勝｜賞金 ${yen(c.prize)}</div>
+            <div class="sub">登錄 ${c.at?c.at.y+'年'+monthOfWeek(c.at.w)+'月':'—'}${live?'｜現役（'+(live.loc==='stable'?'馬房':'牧場')+'）':'｜已離開牧場（紀錄保留）'}</div>
+          </div></div>
+        <details style="margin-top:6px"><summary class="sub" style="cursor:pointer;color:#a9c9b1">詳列戰績（全 ${hist.length} 場）</summary>
+          ${hist.slice().reverse().map(r=>raceLogHTML(r)).join('')||'<div class="sub" style="padding:4px 0">無紀錄</div>'}
+        </details>
+      </div>`;
+    });
+  }
+
   /* ===== 馬場紀錄 ===== */
   h+='<div class="sec">馬場紀錄（コースレコード）</div>';
   { const recs=Object.keys(S.records||{}).map(k=>{const p=k.split('|');return {c:p[0],d:+p[1],s:p[2],v:S.records[k]};});
@@ -3138,7 +3237,7 @@ function recordsHTML(){
       recs.forEach(x=>{
         h+=`<tr><td>${x.c}</td><td class="num">${x.s==='dirt'?'ダ':'芝'}${x.d}</td>
           <td class="num mono" style="color:#ffe9a8">${fmtTime(x.v.t)}</td>
-          <td class="sub">${x.v.horse}<br><span class="sub">${x.v.y}年</span></td></tr>`;
+          <td class="sub">${(function(){const lh=x.v.hid?H(x.v.hid):null;return lh?nm(lh):x.v.horse;})()}<br><span class="sub">${x.v.y}年</span></td></tr>`;
       });
       h+='</table></div>';
     }
@@ -3192,13 +3291,9 @@ function recordsHTML(){
   recent.sort((a,b)=>(b.r.y*48+b.r.w)-(a.r.y*48+a.r.w));
   if(!recent.length) h+='<div class="empty">尚未出賽</div>';
   else{
-    h+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>年月</th><th>賽事</th><th>馬名</th><th class="num">時間</th><th class="num">着順</th></tr>';
-    recent.slice(0,14).forEach(({h:hh,r})=>{
-      h+=`<tr><td class="sub">${r.y}/${monthOfWeek(r.w)}</td><td>${r.name}<div class="sub">${r.dist}m</div></td><td>${hh.name}</td>
-        <td class="num mono">${r.time?fmtTime(r.time):'—'}</td>
-        <td class="num" style="color:${r.pos===1?'#ffe9a8':'#cfe4d5'}">${r.pos}着</td></tr>`;
-    });
-    h+='</table></div>';
+    h+='<div class="card" style="padding:5px 8px">';
+    recent.slice(0,14).forEach(({h:hh,r})=>{ h+=raceLogHTML(r,nm(hh)); });
+    h+='</div>';
   }
 
   h+='<div class="sec">馬匹名鑑</div>';
@@ -3209,7 +3304,7 @@ function recordsHTML(){
       <div class="row" style="gap:8px">${horseFace(x,38)}
         <div style="flex:1;min-width:0">
           <div class="row"><div class="nm" style="font-size:12px">${nm(x)}</div><div class="sp"></div>
-            <span class="sub">${classLabel(x)}</span></div>
+            <span class="sub">${isClassic(x)?'🏆 '+(classLabel(x)):classLabel(x)}</span></div>
           <div class="sub">${x.coat||'鹿毛'}・${x.sex}${x.age}歲｜${markText(x)}</div>
         </div></div>
       <div class="sub" style="margin-top:3px">${x.starts}戰${x.wins}勝｜賞金 ${yen(x.prize)}｜${x.growth}｜能力 ${Math.round(horseRating(x))}</div>
@@ -3256,23 +3351,25 @@ function emergencyLoan(){
 function openRename(hid){
   const h=H(hid); if(!h) return;
   openModal('為馬匹改名', `
-    <div class="sub">目前名稱：${h.name} ／ ${h.zh||'—'}</div>
-    <div class="lbl">日本語馬名（建議 3–9 字）</div>
-    <input type="text" id="rnInput" value="${h.name}" maxlength="12">
-    <div class="lbl">中文馬名</div>
-    <input type="text" id="rnZh" value="${h.zh||''}" maxlength="10">
+    <div class="sub">目前名稱：${h.name}${h.zh&&h.zh!==h.name?'（舊中文名 '+h.zh+'）':''}</div>
+    <div class="lbl">馬名（改名後即為唯一名稱，中日雙語一律顯示此名）</div>
+    <input type="text" id="rnInput" value="${h.name}" maxlength="14">
+    <div class="sub" style="margin-top:5px">舊名將不再保留；賽績、殿堂紀錄同步改用新名。</div>
     <div class="btns"><button onclick="closeModal()">取消</button>
       <button class="gold" onclick="doRename('${hid}')">確定</button></div>`);
 }
 function doRename(hid){
   const h=H(hid); if(!h) return;
   const v=($('#rnInput').value||'').trim();
-  const vz=($('#rnZh').value||'').trim();
   if(!v){ toast('名稱不可空白'); return; }
   const old=h.name;
-  h.name=v;
-  if(vz) h.zh=vz;
-  addNews(`馬匹改名：${old} → ${v}（${h.zh}）`);
+  /* 改名後此名即為唯一名稱：name 與 zh 同時覆寫，舊名不留任何顯示位 */
+  h.name=v; h.zh=v; h.renamed=(h.renamed||0)+1;
+  /* 殿堂紀錄同步（若已成經典馬） */
+  const c=(S.classic||[]).find(x=>x.id===h.id);
+  if(c){ c.name=v; c.zh=v; }
+  /* 血統表若以本馬為父母，名稱不動（避免混淆），只在消息留痕 */
+  addNews(`馬匹改名：${old} → ${v}（新名為唯一名稱）`);
   save(); closeModal(); renderAll(); toast('已改名為 '+v);
 }
 function showWeeklyReport(lines){
