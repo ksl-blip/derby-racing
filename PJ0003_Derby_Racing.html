@@ -516,16 +516,18 @@ const HK_JOCKEYS=[
   {id:'h6',name:'蔣嘉琦',en:'Kei Chiong',flag:'港',ab:74,style:'lead',fee:140000,
    note:'香港首位本地女騎師，減磅上陣有優勢。'},
   {id:'h7',name:'周俊樂',en:'Jerry Chau',flag:'港',ab:78,style:'mid',fee:180000,
-   note:'香港冠軍見習生出身。後上取位靈活，減磅期曾連場報捷。'}
+   note:'香港冠軍見習生出身。後上取位靈活，減磅期曾連場報捷。'},
+  {id:'h8',name:'黃寶妮',en:'Britney Wong',flag:'港',ab:72,style:'lead',fee:120000,
+   note:'本地新一代見習女騎師。前速膽識不錯，減磅上陣有優勢。'}
 ];
 HK_JOCKEYS.forEach(j=>JOCKEYS.push(j));
-/* 其餘 22 名現役騎師（能力 88 → 46，能力愈高騎乘費愈貴）；9＋12＋7＋22＝50 名 */
+/* 其餘 21 名現役騎師（能力 88 → 46，能力愈高騎乘費愈貴）；9＋12＋8＋21＝50 名 */
 (function(){
   let seed=20260401>>>0;
   const rnd=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
   const used={};
   JOCKEYS.forEach(j=>{ used[j.name]=1; });
-  for(let i=0;i<22;i++){
+  for(let i=0;i<21;i++){
     let name='';
     for(let tries=0;tries<60;tries++){
       const sur=JK_SUR[(i*3+tries)%JK_SUR.length];
