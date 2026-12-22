@@ -2094,10 +2094,11 @@ function awardPrizes(race){
       gap:Math.max(0,(res.tmap[idx].total-(res.winnerTime||res.tmap[idx].total)))});
     if(h.history.length>500) h.history.shift();
     markClassic(h,race);
+    const hadMagic=!!h.magic;          /* 先記住：打完補針出賽必不受傷（restoreMagic 會清掉 magic 旗標） */
     if(h.magic) restoreMagic(h);
-    // 賽中受傷
+    // 賽中受傷（曾打補針者豁免）
     const risk=0.028+(h.fatigue>70?0.03:0)+(h.age>8?0.02:0);
-    if(!h.magic&&!h.injury&&Math.random()<risk){
+    if(!hadMagic&&!h.magic&&!h.injury&&Math.random()<risk){
       const msg=rollInjury(h);
       addNews(msg);
     }
