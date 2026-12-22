@@ -180,6 +180,7 @@ input:focus,select:focus{border-color:#c9a54a}
 .race-hud span:last-child{text-align:right;color:#f0d68a}
 .race-result{flex:1;overflow:auto;padding:10px 10px calc(16px + env(safe-area-inset-bottom))}
 .res-title{font-size:13px;letter-spacing:2px;color:var(--gold);margin:4px 0 8px;text-align:center}
+.jen{font-size:8.5px;color:#8fb3a0;font-style:italic;margin-left:4px;letter-spacing:.2px}
 .en{display:block;font-size:9px;letter-spacing:.3px;color:#8fb3a0;font-weight:400;margin-top:1px;white-space:normal;overflow:visible;text-overflow:clip;font-style:italic}
 .res-me{background:linear-gradient(#2a4a1c,#1b3312);border:1px solid #6a9a3f;padding:7px 9px;margin-bottom:8px;font-size:12px}
 .pay-row{display:flex;justify-content:space-between;padding:5px 6px;border-bottom:1px dashed #27523a;font-size:11px}
@@ -461,23 +462,51 @@ const JK_TAIL=['直路判斷一流','出閘穩定','後上爆發力強','領放�
   '膽識過人','步速掌握準確','終段衝刺凌厲','走位靈活','擅長內欄','換檔時機精準'];
 const JK_STYLES=['escape','lead','mid','closer'];
 const JOCKEYS=[
-  {id:'j1',name:'武 隼人',ab:93,style:'mid',fee:400000,note:'天才型。直路判斷一流，居中／後上皆宜。'},
-  {id:'j2',name:'佐藤 竜二',ab:89,style:'lead',fee:320000,note:'先行專家，出閘穩定。'},
-  {id:'j3',name:'田邊 光',ab:86,style:'closer',fee:260000,note:'後上爆發力強，慢步速時易被動。'},
-  {id:'j4',name:'藤原 光',ab:84,style:'escape',fee:240000,note:'領放派，前段節奏掌控出色。'},
-  {id:'j5',name:'松本 大輔',ab:80,style:'escape',fee:190000,note:'年輕領放騎師，幹勁十足。'},
-  {id:'j6',name:'中村 隼',ab:78,style:'mid',fee:160000,note:'全能型，失誤少。'},
-  {id:'j7',name:'小林 徹',ab:74,style:'lead',fee:120000,note:'經驗豐富的老將。'},
-  {id:'j8',name:'山田 大地',ab:70,style:'closer',fee:90000,note:'後上型，體力充沛。'},
-  {id:'j9',name:'石井 涼',ab:65,style:'escape',fee:60000,note:'地方出身，領放膽識不錯。'}
+  {id:'j1',name:'武 隼人',en:'Hayato Takeru',ab:93,style:'mid',fee:400000,note:'天才型。直路判斷一流，居中／後上皆宜。'},
+  {id:'j2',name:'佐藤 竜二',en:'Ryuji Sato',ab:89,style:'lead',fee:320000,note:'先行專家，出閘穩定。'},
+  {id:'j3',name:'田邊 光',en:'Hikaru Tanabe',ab:86,style:'closer',fee:260000,note:'後上爆發力強，慢步速時易被動。'},
+  {id:'j4',name:'藤原 光',en:'Hikaru Fujiwara',ab:84,style:'escape',fee:240000,note:'領放派，前段節奏掌控出色。'},
+  {id:'j5',name:'松本 大輔',en:'Daisuke Matsumoto',ab:80,style:'escape',fee:190000,note:'年輕領放騎師，幹勁十足。'},
+  {id:'j6',name:'中村 隼',en:'Jun Nakamura',ab:78,style:'mid',fee:160000,note:'全能型，失誤少。'},
+  {id:'j7',name:'小林 徹',en:'Toru Kobayashi',ab:74,style:'lead',fee:120000,note:'經驗豐富的老將。'},
+  {id:'j8',name:'山田 大地',en:'Daichi Yamada',ab:70,style:'closer',fee:90000,note:'後上型，體力充沛。'},
+  {id:'j9',name:'石井 涼',en:'Ryo Ishii',ab:65,style:'escape',fee:60000,note:'地方出身，領放膽識不錯。'}
 ];
-/* 其餘 41 名現役騎師（能力 88 → 46，能力愈高騎乘費愈貴），湊足 50 名 */
+/* ---- 國際知名騎師（世界級星級，騎乘費高昂，各地 G1 常客）---- */
+const INTL_JOCKEYS=[
+  {id:'w1',name:'R.ムーア',en:'Ryan Moore',flag:'🇬🇧',ab:96,style:'mid',fee:900000,
+   note:'英國冠軍級。步速閱讀與位取皆屬頂尖，居中／後上通吃。'},
+  {id:'w2',name:'C.ルメール',en:'Christophe Lemaire',flag:'🇫🇷',ab:96,style:'mid',fee:850000,
+   note:'日本冠軍常客。終直判斷極準，任何場地皆宜。'},
+  {id:'w3',name:'J.モレイラ',en:'Joao Moreira',flag:'🇧🇷',ab:95,style:'escape',fee:800000,
+   note:'「魔法之男」。出閘極快，領放操控出神入化。'},
+  {id:'w4',name:'武 豊',en:'Yutaka Take',flag:'🇯🇵',ab:95,style:'closer',fee:750000,
+   note:'日本傳奇。海外遠征經驗豐富，後上爆發力驚人。'},
+  {id:'w5',name:'Z.パートン',en:'Zac Purton',flag:'🇦🇺',ab:94,style:'lead',fee:780000,
+   note:'香港冠軍。前速控制與埋門衝刺兼備。'},
+  {id:'w6',name:'W.ビュイック',en:'William Buick',flag:'🇬🇧',ab:94,style:'lead',fee:750000,
+   note:'高多芬主帥。長途節奏掌控一流。'},
+  {id:'w7',name:'F.デットーリ',en:'Frankie Dettori',flag:'🇮🇹',ab:93,style:'closer',fee:700000,
+   note:'傳奇老將。大賽經驗無人能及，直路膽識驚人。'},
+  {id:'w8',name:'C.スミヨン',en:'Christophe Soumillon',flag:'🇧🇪',ab:93,style:'closer',fee:700000,
+   note:'法國頂級。擅長留後一氣呵成。'},
+  {id:'w9',name:'J.マクドナルド',en:'James McDonald',flag:'🇳🇿',ab:93,style:'mid',fee:700000,
+   note:'紐西蘭之星。悉尼／墨爾本大賽常勝。'},
+  {id:'w10',name:'O.マーフィー',en:'Oisin Murphy',flag:'🇬🇧',ab:92,style:'mid',fee:650000,
+   note:'英國冠軍。搶位積極，泥地亦能應付。'},
+  {id:'w11',name:'H.ボウマン',en:'Hugh Bowman',flag:'🇦🇺',ab:91,style:'closer',fee:600000,
+   note:'澳洲名將。長直路後上威力最大。'},
+  {id:'w12',name:'M.ギュイヨン',en:'Maxime Guyon',flag:'🇫🇷',ab:90,style:'mid',fee:520000,
+   note:'法國主力。輕磅上陣時發揮穩定。'}
+];
+INTL_JOCKEYS.forEach(j=>JOCKEYS.push(j));
+/* 其餘 29 名現役騎師（能力 88 → 46，能力愈高騎乘費愈貴）；9＋12＋29＝50 名 */
 (function(){
   let seed=20260401>>>0;
   const rnd=()=>{ seed=(Math.imul(seed,1664525)+1013904223)>>>0; return seed/4294967296; };
   const used={};
   JOCKEYS.forEach(j=>{ used[j.name]=1; });
-  for(let i=0;i<41;i++){
+  for(let i=0;i<29;i++){
     let name='';
     for(let tries=0;tries<60;tries++){
       const sur=JK_SUR[(i*3+tries)%JK_SUR.length];
@@ -501,7 +530,9 @@ JOCKEYS.push(MY_APPRENTICE);
 const NPC_JOCKEYS=JOCKEYS.filter(j=>!j.own);
 function jockeyById(id){return JOCKEYS.find(j=>j.id===id)||JOCKEYS[JOCKEYS.length-1];}
 /** 騎師顯示名（含減磅標記） */
-function jockeyLabel(j){ return j?(j.name+(j.allow?'（▲'+j.allow+'kg）':'')):''; }
+function jockeyLabel(j){ return j?(j.name+(j.en?'（'+j.en+'）':'')+(j.allow?'（▲'+j.allow+'kg）':'')):''; }
+/** 騎師英文名（小字斜體，供名單／表格式顯示） */
+function jockeyEN(j){ return j&&j.en?`<span class="jen">${j.en}</span>`:''; }
 
 
 /* ---- 市場種牡馬（付費配種） ---- */
@@ -2632,7 +2663,7 @@ function raceDetailHTML(r){
     h+=`<div class="run ${sel?'sel':''} ${run.isMe?'me':''}" onclick="tapRunner(${i})">
       <span class="waku" style="background:${WAKU[i%WAKU.length]};color:${wakuText(i%8)};border-color:${run.isMe?'#c9a54a':'#2a5a3c'}">${i+1}</span>
       <span><span class="rn">${nm(run)}${run.isMe?' ★':''}</span><br>
-        <span class="rj">${j.name}｜${STYLE_NAME[run.tactic]}${j.allow?'｜▲'+j.allow+'kg':''}</span></span>
+        <span class="rj">${j.name}${j.flag?j.flag:''}${jockeyEN(j)}｜${STYLE_NAME[run.tactic]}${j.allow?'｜▲'+j.allow+'kg':''}</span></span>
       <span class="cdbox"><b class="${condCls(run.cond)}">${condSym(run.cond)}</b><i>疲${Math.round(run.fatigue)}</i></span>
       <span class="ro">${pay.win[i].toFixed(1)}</span>
     </div>`;
@@ -2825,7 +2856,7 @@ function openEnter(rid){
     JOCKEYS.slice().sort((a,b)=>(b.own?1:0)-(a.own?1:0)||b.ab-a.ab).forEach((j,i)=>{
       html+=`<label class="jitem ${j.own?'own':''}">
         <input type="radio" name="jk" value="${j.id}" ${i===0?'checked':''}>
-        <span class="jn">${j.name}${j.own?'　<span class="tag gold">專屬</span>':''}</span>
+        <span class="jn">${j.name}${j.flag?' '+j.flag:''}${jockeyEN(j)}${j.own?'　<span class="tag gold">專屬</span>':''}</span>
         <span class="jb">${j.ab}</span><span class="js">${STYLE_NAME[j.style]}</span>
         ${j.allow?`<span class="tag gold">▲${j.allow}kg</span>`:''}
         <span class="jr">${yen(j.fee)}</span></label>`;
@@ -2920,7 +2951,7 @@ function resultHTML(r){
     const gap=i===0?'—':marginText(res.gaps[res.list.findIndex(x=>x.r.idx===idx)]);
     const cp=(res.cpos&&res.cpos[idx])?res.cpos[idx].join('-'):'—';
     h+=`<tr class="${run.isMe?'me':''}"><td>${i+1}</td><td>${nm(run)}${run.isMe?' ★':''}
-      <div class="cp">${tacticName(run.tactic)}　${cp}</div></td><td class="rj">${j.name}${j.allow?`<div class="cp">▲${j.allow}kg</div>`:''}</td>
+      <div class="cp">${tacticName(run.tactic)}　${cp}</div></td><td class="rj">${j.name}${j.en?`<div class="cp" style="font-style:italic;font-size:8px">${j.en}</div>`:''}${j.allow?`<div class="cp">▲${j.allow}kg</div>`:''}</td>
       <td class="num">${fmtTime(t)}</td><td class="num">${gap}</td></tr>`;
   });
   h+='</table>';
