@@ -1269,7 +1269,7 @@ function applyTraining(h,rep){
     if(h.st[k]-before>=0.3) gains.push(ST_NAME[k]+'+'+r1(h.st[k]-before));
   });
   h.fatigue = h.magic ? 0 : clamp(h.fatigue+t.fat,0,100);
-  h.cond = clamp(h.cond+t.cond,0,100);
+  h.cond = h.magic ? MAGIC_CAP : clamp(h.cond+t.cond,0,100);
   h.lastTrain=t.name;
   if(gains.length) rep.push(`${h.name}｜${t.name}：${gains.join('、')}`);
   // 疲勞過高 → 狀態下滑
@@ -1316,7 +1316,7 @@ function nextWeek(){
   /* 1) 馬房：操練 / 療傷 */
   S.horses.forEach(h=>{
     if(h.loc!=='stable') return;
-    if(h.magic){ h.fatigue=0; h.cond=100; h.injury=null; return; }   // 神奇補針：恆定無疲勞、無傷患
+    if(h.magic){ magicKeep(h); return; }   // 神奇補針：能力／狀態恆定 105、無疲勞、無傷患
     if(h.injury){ healTick(h,rep); return; }
     applyTraining(h,rep);
     // 每週自然回復少許疲勞
@@ -1439,6 +1439,7 @@ function settleChampions(){
 function yearTick(rep){
   S.horses.forEach(h=>{
     h.age++;
+    if(h.magic){ magicKeep(h); return; }   /* 補針馬不隨年齡衰退 */
     // 超過成長高峰 → 能力衰退
     if(h.age>peakAge(h)){
       const dec=Math.max(0.8,(h.age-peakAge(h))*(1.6-h.st.co/100)*rnd(0.6,1.2));
@@ -2179,7 +2180,7 @@ function awardPrizes(race){
     }else if(pos===1){ h.seconds++; S.stats.seconds++; }
     else if(pos===2){ h.thirds++; S.stats.thirds++; }
     h.fatigue = h.magic ? 0 : clamp(h.fatigue+ri(18,30)+(race.intl?ri(8,14):0),0,100);
-    h.cond = h.magic ? 100 : clamp(h.cond-ri(6,14),0,100);
+    h.cond = h.magic ? MAGIC_CAP : clamp(h.cond-ri(6,14),0,100);
     h.bred=true;
     h.history.push({y:race.y,w:race.w,name:race.name,zhName:h.zh||h.name,grade:race.grade,gid:race.gid,pos:pos+1,dist:race.dist,surface:race.surface,prize:prize,time:res.tmap[idx].total,
       cpos:(res.cpos&&res.cpos[idx])||null, tac:r.tactic,
@@ -2187,8 +2188,8 @@ function awardPrizes(race){
       gap:Math.max(0,(res.tmap[idx].total-(res.winnerTime||res.tmap[idx].total)))});
     if(h.history.length>500) h.history.shift();
     markClassic(h,race);
-    const hadMagic=!!h.magic;          /* 先記住：打完補針出賽必不受傷（restoreMagic 會清掉 magic 旗標） */
-    if(h.magic) restoreMagic(h);
+    const hadMagic=!!h.magic;          /* 打過補針：本場必不受傷，且藥力不消退 */
+    if(h.magic) magicKeep(h);
     // 賽中受傷（曾打補針者豁免）
     const risk=0.028+(h.fatigue>70?0.03:0)+(h.age>8?0.02:0);
     if(!hadMagic&&!h.magic&&!h.injury&&Math.random()<risk){
@@ -2363,7 +2364,7 @@ function stableCard(h){
       ${horseFace(h,54)}
       <div style="flex:1;min-width:0">
       <div class="nm">${nm(h)}</div>
-      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span>${h.magic?'<span class="tag good">💉神針 ×'+(h.needle||1)+'</span>':(h.needle?'<span class="tag">💉已注 '+(h.needle||0)+' 次</span>':'')}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span>${h.magic?'<span class="tag good">💉神針 105</span>':(h.needle?'<span class="tag">💉已注 '+(h.needle||0)+' 次</span>':'')}</div>
       </div>
       <span class="badge b-${classBadge(h)}">${classLabel(h)}</span>
     </div>
@@ -2396,22 +2397,28 @@ function stableCard(h){
   </div>`;
 }
 /* ---- 神奇補針：可累積，第 n 次＝藥力 n 倍（1 次→102，2 次→2 倍，3 次→3 倍…，上限 150） ---- */
-const NEEDLE_CAP=1020;                       /* 最多 10 支（102×10），避免無限通脹 */
-function needleGain(base,n){ return Math.min(NEEDLE_CAP, 102*n); }
+const MAGIC_CAP=105;                          /* 神奇補針：全部能力與狀態固定維持 105 */
+/** 補針恆效：能力／適性不低於 105、狀態 105、疲勞 0、傷患即刻痊癒 */
+function magicKeep(h){
+  if(!h||!h.magic) return;
+  ST_KEYS.forEach(k=>{ if(h.st[k]<MAGIC_CAP) h.st[k]=MAGIC_CAP; });
+  Object.keys(h.apt||{}).forEach(k=>{ if(h.apt[k]<MAGIC_CAP) h.apt[k]=MAGIC_CAP; });
+  h.cond=MAGIC_CAP; h.fatigue=0; h.injury=null;
+}
+/** 兼容舊檔：needleGain 保留但一律回傳 105 */
+function needleGain(){ return MAGIC_CAP; }
 function magiNeedle(hid){
   const h=horseById(hid); if(!h) return;
-  if(h.magic){ toast(`${nm(h)} 藥力未退，出賽後方可再注射`); return; }
   const had=h.needle||0, nx=had+1;
-  const sample=needleGain(h.st.sp,nx);
-  if(!confirm(`為「${nm(h)}」注射神奇補針？（第 ${nx} 次）\n\n・藥力可累積：第 1 次→102，第 2 次→204，第 3 次→306…（每次 +102，上限 ${NEEDLE_CAP}）\n・今次全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）全部升至 ${sample}\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力回復原本數值（疲勞仍 0），注射次數會保留，下次藥力再翻一倍`)) return;
-  h.magicBase={st:Object.assign({},h.st),apt:Object.assign({},h.apt),w:S.absWeek};
+  const sample=MAGIC_CAP;
+  if(!confirm(`為「${nm(h)}」注射神奇補針？（第 ${nx} 次）\n\n・全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）固定維持 ${sample}\n・狀態（コンディション）固定維持 ${sample}\n・效果不會消退，出賽後仍保持 ${sample}\n・再注射一次可即時康復（傷患立即痊癒）\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力回復原本數值（疲勞仍 0），注射次數會保留，下次藥力再翻一倍`)) return;
   h.needle=nx;
-  ST_KEYS.forEach(k=>{ h.st[k]=needleGain(h.magicBase.st[k],nx); });
-  Object.keys(h.apt).forEach(k=>{ h.apt[k]=needleGain(h.magicBase.apt[k],nx); });
-  h.fatigue=0; h.cond=100; h.injury=null; h.magic=true;
+  ST_KEYS.forEach(k=>{ h.st[k]=MAGIC_CAP; });
+  Object.keys(h.apt).forEach(k=>{ h.apt[k]=MAGIC_CAP; });
+  h.fatigue=0; h.cond=MAGIC_CAP; h.injury=null; h.magic=true;
   h.train='rest'; h.trainW=S.absWeek;
-  addNews(`【神蹟】${h.name} 接受了第 ${nx} 支神奇補針（藥力 ${nx} 倍），能力全面提升，自此不知疲勞、不受傷患困擾。`);
-  toast(`${nm(h)}：藥力 ×${nx}，全部能力 ${sample}（+${Math.max(0,sample-102*(nx-1))}）💉`);
+  addNews(`【神蹟】${h.name} 接受了第 ${nx} 支神奇補針，能力與狀態固定維持 ${MAGIC_CAP}，自此不知疲勞、不受傷患困擾。`);
+  toast(`${nm(h)}：全部能力／狀態維持 ${MAGIC_CAP}，疲勞 0、不再受傷 💉`);
   save(); renderAll();
 }
 /* 神奇補針藥力消退：能力回復原值，疲勞仍 0、不受傷患（每次出賽後觸發，可再次注射） */
@@ -2740,7 +2747,7 @@ function openHorse(hid){
   html+='<div class="sec">能力</div>'+ST_KEYS.map(k=>statBar(k,h)).join('');
   html+='<div class="sec">適性</div><div class="row wrap" style="gap:4px">'+
     `<span class="tag">草地 ${h.apt.turf}</span><span class="tag">泥地 ${h.apt.dirt}</span>`+
-    (h.needle?`<span class="tag good">💉補針 ${h.needle} 次（下一支 ×${h.needle+1}）</span>`:'')+
+    (h.magic?`<span class="tag good">💉補針恆效：能力／狀態 105</span>`:(h.needle?`<span class="tag">💉曾注 ${h.needle} 次</span>`:''))+
     `<span class="tag">短 ${h.apt.short}</span><span class="tag">中 ${h.apt.mid}</span><span class="tag">長 ${h.apt.long}</span>`+
     STYLES.map(st=>`<span class="tag">${st[1]} ${aptStyle(h,st[0])}</span>`).join('')+
     '</div>';
