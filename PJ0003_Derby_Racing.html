@@ -160,7 +160,8 @@ input:focus,select:focus{border-color:#c9a54a}
 /* ---------- 賽事介面 ---------- */
 .race-wrap{position:fixed;inset:0;z-index:100;background:#04100a;display:flex;flex-direction:column}
 .race-top{display:flex;align-items:center;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#0b2416;border-bottom:2px solid #2c5a3a}
-.race-top #raceTitle{flex:1;font-size:11px;color:#cfe4d5;letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.race-top #raceTitle{flex:1;font-size:11px;color:#cfe4d5;letter-spacing:.5px;line-height:1.3;white-space:normal;overflow:hidden}
+.race-top #raceTitle .en{font-size:8.5px}
 .race-top button{padding:4px 8px;font-size:11px}
 #cv{width:100%;display:block;background:#0d3620;touch-action:none}
 #cvMap{width:100%;display:block;background:#071a10;border-top:1px solid #1c3f28;border-bottom:1px solid #1c3f28}
@@ -179,6 +180,7 @@ input:focus,select:focus{border-color:#c9a54a}
 .race-hud span:last-child{text-align:right;color:#f0d68a}
 .race-result{flex:1;overflow:auto;padding:10px 10px calc(16px + env(safe-area-inset-bottom))}
 .res-title{font-size:13px;letter-spacing:2px;color:var(--gold);margin:4px 0 8px;text-align:center}
+.en{display:block;font-size:9px;letter-spacing:.3px;color:#8fb3a0;font-weight:400;margin-top:1px;white-space:normal;overflow:visible;text-overflow:clip;font-style:italic}
 .res-me{background:linear-gradient(#2a4a1c,#1b3312);border:1px solid #6a9a3f;padding:7px 9px;margin-bottom:8px;font-size:12px}
 .pay-row{display:flex;justify-content:space-between;padding:5px 6px;border-bottom:1px dashed #27523a;font-size:11px}
 .pay-row b{color:#ffe9a8;font-family:ui-monospace,monospace}
@@ -561,6 +563,8 @@ const G3_NAMES=['ルーキーS','フレッシュS','ニューイヤーS','ウィ
 'グリーンS','ブルーS','サンライズS','トワイライトS','イブニングS','ナイトS','スノーS','レインボーS',
 'シルバーS','ブロンズS'];
 /* ---- 真實重賞年曆（G1／G2／G3：月份・馬場・距離・場地與現實一致） ---- */
+const EN_NAMES={"フェブラリーS": "February Stakes", "高松宮記念": "Takamatsunomiya Kinen", "大阪杯": "Osaka Hai", "桜花賞": "Oka Sho (1000 Guineas)", "皐月賞": "Satsuki Sho (2000 Guineas)", "天皇賞（春）": "Tenno Sho (Spring)", "NHKマイルC": "NHK Mile Cup", "オークス": "Yushun Himba (Oaks)", "日本ダービー": "Tokyo Yushun (Derby)", "安田記念": "Yasuda Kinen", "宝塚記念": "Takarazuka Kinen", "スプリンターズS": "Sprinters Stakes", "秋華賞": "Shuka Sho", "菊花賞": "Kikuka Sho (St. Leger)", "天皇賞（秋）": "Tenno Sho (Autumn)", "エリザベス女王杯": "Queen Elizabeth II Cup", "マイルCS": "Mile Championship", "ジャパンカップ": "Japan Cup", "チャンピオンズC": "Champions Cup", "阪神ジュベナイルF": "Hanshin Juvenile Fillies", "朝日杯フューチュリティS": "Asahi Hai Futurity Stakes", "有馬記念": "Arima Kinen (Grand Prix)", "ホープフルS": "Hopeful Stakes", "香港盃": "Hong Kong Cup", "香港一哩錦標": "Hong Kong Mile", "香港短途錦標": "Hong Kong Sprint", "香港瓶": "Hong Kong Vase", "沙地盃": "Saudi Cup", "沙地利雅得短途錦標": "Riyadh Dirt Sprint", "杜拜世界盃": "Dubai World Cup", "杜拜司馬經典賽": "Dubai Sheema Classic", "杜拜金莎軒錦標": "Dubai Golden Shaheen", "聖詹姆士皇宮錦標": "St James's Palace Stakes", "英皇佐治六世及女皇伊利沙伯錦標": "King George VI & Queen Elizabeth Stakes", "英國冠軍錦標": "Champion Stakes", "法國二千堅尼": "Poule d'Essai des Poulains", "法國橡樹大賽": "Prix de Diane (French Oaks)", "凱旋門賞": "Prix de l'Arc de Triomphe", "オータムカップ": "Autumn Cup", "グランドチャンピオンS": "Grand Champion Stakes", "キングスカップ": "King's Cup", "ナショナルS": "National Stakes", "エンパイアS": "Empire Stakes", "ロイヤルカップ": "Royal Cup", "マイルグランプリ": "Mile Grand Prix", "スプリントグランプリ": "Sprint Grand Prix", "クラシックトロフィー": "Classic Trophy", "ゴールドトロフィー": "Gold Trophy", "シニアチャンピオンS": "Senior Champion Stakes", "オールスターC": "All-Star Cup", "ジャパンゴールドC": "Japan Gold Cup", "メモリアルS": "Memorial Stakes", "センチュリーC": "Century Cup", "ヤングチャンピオンC": "Young Champion Cup", "クイーンズカップ": "Queen's Cup", "グレートチャレンジ": "Great Challenge", "サマーグランプリ": "Summer Grand Prix", "トウキョウ大賞": "Tokyo Grand Prize"};
+function raceEN(name){ return EN_NAMES[name]||''; }
 const STAKES=[
   /* G1 */
   {g:'g1',name:'フェブラリーS',c:'東京',d:1600,s:'dirt',m:2},
@@ -1596,7 +1600,7 @@ function mkRace(gid,used,cond,force){
   const _race={
     id:'r'+S.absWeek+'_'+ri(100,999)+'_'+ri(10,99),
     size:size,
-    gid:gid, grade:g.short, name:name, surface:surface, dist:dist, course:course,
+    gid:gid, grade:g.short, name:name, en:raceEN(name), surface:surface, dist:dist, course:course,
     ageCond:ageCond, sexCond:sexCond,
     y:S.y, w:S.w, prize:Math.round(g.prize*(stake&&stake.intl?1.35:1)),
     fee:Math.round(g.fee*(stake&&stake.intl?2.5:1)), stake:!!stake,
@@ -2568,7 +2572,7 @@ function racesHTML(){
     h+=`<div class="card ${mine?'hl':''}" onclick="openRace('${r.id}')">
       <div class="row">
         <span class="badge b-${gradeBadge(r.gid)}">${r.grade}</span>
-        <div class="nm" style="font-size:13px">${r.name}</div>
+        <div class="nm" style="font-size:13px">${r.name}${r.en?`<span class="en">${r.en}</span>`:''}</div>
         <div class="sp"></div>
         <span class="sub">${SURF_NAME[r.surface]} ${r.dist}m</span>
       </div>
@@ -2605,7 +2609,7 @@ function raceDetailHTML(r){
     <span class="sub">${r.y}年 ${monthOfWeek(r.w)}月｜${r.course} ${courseOf(r).label}<br>${SURF_NAME[r.surface]} ${r.dist}m（一圈 ${courseOf(r).lap}m・直線 ${courseOf(r).st}m）</span></div>`;
   h+=`<div class="card hl">
     <div class="row"><span class="badge b-${gradeBadge(r.gid)}">${r.grade}</span>
-      <div class="nm">${r.name}</div></div>
+      <div class="nm">${r.name}${r.en?`<span class="en">${r.en}</span>`:''}</div></div>
     <div class="row wrap" style="margin-top:4px;gap:4px">${r.intl?`<span class="tag gold">🌏 遠征 ${r.intl}</span>`:''}${raceCondTag(r)}<span class="tag">${SURF_NAME[r.surface]} ${r.dist}m</span><span class="tag">直線 ${courseOf(r).st}m</span><span class="tag">${courseOf(r).shape||''}</span></div>
     <div class="row" style="margin-top:5px"><span class="sub">1着 ${yen(Math.round(r.prize*0.55))}｜報名費 ${yen(r.fee)}｜${g.desc}</span></div>
     <div class="row" style="margin-top:4px"><span class="sub mono" style="font-size:10.5px">コースレコード ${fmtTime((courseRecord(r)||{t:recordTime(r.course,r.dist,r.surface)}).t)}${courseRecord(r)?'（'+courseRecord(r).y+' '+courseRecord(r).horse+'）':''}　基準速度 ${baseSpeed(r.dist).toFixed(2)} m/s</span></div>
@@ -2866,7 +2870,7 @@ function resultHTML(r){
   const c=courseOf(r);
   const n1=res.runners[res.order[0]], n2=res.runners[res.order[1]];
   const g12=(res.gaps&&res.gaps.length>1)?res.gaps[1]:0;
-  let h=`<div class="res-title">${r.name}</div>`;
+  let h=`<div class="res-title">${r.name}${r.en?`<span class="en" style="font-size:9.5px;letter-spacing:.5px">${r.en}</span>`:''}</div>`;
   h+=`<div class="sub" style="text-align:center;margin:-6px 0 8px">${r.course} ${c.label}｜${SURF_NAME[r.surface]} ${r.dist}m｜${r.grade}</div>`;
   /* 級際賽（G1/G2/G3）頭馬寫真：顯示毛色・性別・年齢 */
   if(String(r.grade).indexOf('G')===0){
@@ -4006,7 +4010,7 @@ function startRaceView(rid){
   rr.innerHTML=resultHTML(r)+'<div class="btns" style="margin-top:12px"><button class="primary" onclick="closeRaceView()">返回賽事</button><button onclick="backFromOverlay()">賽事列表</button></div>';
   const lv=$('#liveRank'); if(lv){ lv.innerHTML=''; lv.classList.remove('hidden'); }
   const c=courseOf(r);
-  $('#raceTitle').textContent=r.grade+' '+r.name+'｜'+r.course+' '+c.label+'｜'+SURF_NAME[r.surface]+' '+r.dist+'m';
+  $('#raceTitle').innerHTML=`${r.grade} ${r.name}${r.en?`<span class="en">${r.en}</span>`:''}<span style="display:block;font-size:9.5px;opacity:.8">｜${r.course} ${c.label}｜${SURF_NAME[r.surface]} ${r.dist}m</span>`;
   /* 長距離賽事預設 2 倍速，免玩家乾等 */
   ANIM.spd=r.dist>=2400?2:1;
   document.querySelectorAll('.spd').forEach(b=>b.classList.toggle('on',+b.dataset.sp===ANIM.spd));
@@ -4098,7 +4102,7 @@ function showCeremony(r){
           <circle cx="60" cy="38" r="9" fill="#0d2418" opacity="0.25"/>
         </svg>
       </div>
-      <div class="cer-race">${r.name}</div>
+      <div class="cer-race">${r.name}${r.en?`<span class="en" style="color:#d8c98a">${r.en}</span>`:''}</div>
       <div class="cer-photo">${horseFace(h||run,94,'big')}
         <div class="cer-cap">${(h&&h.coat)||'鹿毛'}・${(h&&h.sex)||''}${(h&&h.age)||''}歲</div></div>
       <div class="cer-horse">${nm(h||run)}</div>
