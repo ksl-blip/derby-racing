@@ -565,7 +565,11 @@ const TRAINERS=[
   {id:'t15',name:'蔡約翰',en:'John Size'},{id:'t16',name:'告東尼',en:'Tony Cruz'}
 ];
 const MY_TRAINER={id:'my',name:'自家馬房',en:'My Stable'};
-function trainerById(id){ return id==='my'?MY_TRAINER:(TRAINERS.find(t=>t.id===id)||TRAINERS[0]); }
+function myStableName(){ return (S&&S.stableName)||'自家馬房'; }
+function trainerById(id){
+  if(id==='my') return {id:'my',name:myStableName(),en:'My Stable'};
+  return TRAINERS.find(t=>t.id===id)||TRAINERS[0];
+}
 /** NPC 馬匹 → 穩定對應一位練馬師（同一匹馬每次都是同一廄舎） */
 function trainerForName(nm0){
   let x=0; for(let i=0;i<String(nm0).length;i++) x=(x*31+String(nm0).charCodeAt(i))>>>0;
@@ -1089,6 +1093,7 @@ function newGame(){
     news:[], stats:{races:0,wins:0,seconds:0,thirds:0,g1:0,prize:0,betWin:0,betLoss:0},
     debt:0, bankWeeks:0, lang:'jp',
     stand:{y:2026,j:{},t:{}}, champions:[],
+    stableName:'自家馬房',
     silk:defaultSilk()
   };
   /* --- 初始馬 1：三歲未出賽馬（馬房，健康良好） --- */
@@ -1145,6 +1150,7 @@ function migrateSeason(){
   if(!S.stand||!S.stand.j||!S.stand.t) S.stand={y:S.y,j:{},t:{}};
   if(S.stand.y!==S.y) S.stand={y:S.y,j:{},t:{}};
   if(!Array.isArray(S.champions)) S.champions=[];
+  if(!S.stableName) S.stableName='自家馬房';
 }
 function migrateHorses(){
   (S.horses||[]).forEach(h=>{
@@ -1442,7 +1448,7 @@ function settleChampions(){
   const j=top(S.stand.j), t=top(S.stand.t);
   const rec={y:S.y, j:null, t:null};
   if(j.length){ rec.j={id:j[0].id,w:j[0].w,second:j[1]?{id:j[1].id,w:j[1].w}:null}; }
-  if(t.length){ rec.t={id:t[0].id,w:t[0].w,second:t[1]?{id:t[1].id,w:t[1].w}:null}; }
+  if(t.length){ rec.t={id:t[0].id,name:trainerById(t[0].id).name,w:t[0].w,second:t[1]?{id:t[1].id,w:t[1].w}:null}; }
   if(!rec.j&&!rec.t) return;
   S.champions=S.champions||[];
   S.champions.push(rec);
@@ -2405,6 +2411,7 @@ function stableCard(h){
       <button class="primary sm" onclick="gotoEnter('${h.id}')">出賽報名</button>
       <button class="sm" onclick="openHorse('${h.id}')">戰績</button>
       <button class="sm" onclick="openRename('${h.id}')">改名</button>
+      <button class="sm ghost" onclick="openStableName()">🏠 改馬房名</button>
       <button class="sm gold" onclick="magiNeedle('${h.id}')">💉神奇補針</button>
       <button class="sm ghost" onclick="healNeedle('${h.id}')">🩹康復針</button>
       <button class="sm ghost" onclick="openRanchMove('${h.id}')">移往牧場</button>
@@ -3385,7 +3392,7 @@ function recordsHTML(){
         list.slice(0,8).forEach((x,i)=>{
           const isMe=x.id===mine;
           o+=`<tr${isMe?' style="background:rgba(240,201,74,.10)"':''}><td style="width:16px;color:${i===0?'#ffe9a8':'#8fbfa0'}">${i+1}</td>
-            <td style="font-size:10.5px">${x.id===mine?'自家馬房':(mine==='my'?trainerTag(x.id):jockeyAnyTag(x.id))}</td>
+            <td style="font-size:10.5px">${mine==='my'?trainerTag(x.id):jockeyAnyTag(x.id)}</td>
             <td class="num" style="color:${i===0?'#ffe9a8':'#d9e7dd'}">${x.w}</td></tr>`;
         });
         o+='</table>';
@@ -3399,7 +3406,7 @@ function recordsHTML(){
       h+='<div class="card" style="padding:4px 8px"><table class="tbl"><tr><th>年份</th><th>冠軍騎師</th><th>冠軍練馬師</th></tr>';
       S.champions.slice().reverse().forEach(c=>{
         const j=c.j?`${jockeyById(c.j.id).name}<span class="sub" style="font-size:9px"> ${c.j.w}勝</span>`:'—';
-        const t=c.t?`${trainerById(c.t.id).name}<span class="sub" style="font-size:9px"> ${c.t.w}勝</span>`:'—';
+        const t=c.t?`${c.t.name||trainerById(c.t.id).name}<span class="sub" style="font-size:9px"> ${c.t.w}勝</span>`:'—';
         h+=`<tr><td class="mono">${c.y}</td><td style="font-size:10.5px">${j}</td><td style="font-size:10.5px">${t}</td></tr>`;
       });
       h+='</table></div>';
@@ -3529,6 +3536,23 @@ function emergencyLoan(){
 }
 
 /* ============ §9-12 改名 / 週報 ============ */
+function openStableName(){
+  openModal('更改馬房名稱', `
+    <div class="sub">目前名稱：${myStableName()}</div>
+    <div class="lbl">馬房名稱（會顯示於冠軍練馬師榜、賽果與消息）</div>
+    <input type="text" id="snInput" value="${myStableName()}" maxlength="14">
+    <div class="sub" style="margin-top:5px">改名前後的勝場紀錄會一併沿用，不會重設。</div>
+    <div class="btns"><button onclick="closeModal()">取消</button>
+      <button class="gold" onclick="doStableName()">確定</button></div>`);
+}
+function doStableName(){
+  const v=($('#snInput').value||'').trim();
+  if(!v){ toast('名稱不可空白'); return; }
+  const old=myStableName();
+  S.stableName=v;
+  addNews(`馬房改名：${old} → ${v}`);
+  save(); closeModal(); renderAll(); toast('馬房名稱已改為 '+v);
+}
 function openRename(hid){
   const h=H(hid); if(!h) return;
   openModal('為馬匹改名', `
