@@ -2446,7 +2446,8 @@ function magiNeedle(hid){
   const h=horseById(hid); if(!h) return;
   const had=h.needle||0, nx=had+1;
   const sample=MAGIC_CAP;
-  h.magicBase={st:Object.assign({},h.st),apt:Object.assign({},h.apt),cond:h.cond,w:S.absWeek};
+  /* 藥力期間再打針：沿用原本數值快照，切勿把 105 當成「原值」記錄（否則跑完不會回落） */
+  if(!h.magic||!h.magicBase) h.magicBase={st:Object.assign({},h.st),apt:Object.assign({},h.apt),cond:h.cond,w:S.absWeek};
   if(!confirm(`為「${nm(h)}」注射神奇補針？（第 ${nx} 次）\n\n・全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）固定維持 ${sample}\n・狀態（コンディション）固定維持 ${sample}\n・藥力只維持至出賽一場，跑完即回復原本數值（下一場要再打）\n・再注射一次可即時康復（傷患立即痊癒）\n・疲勞永久維持 0（出賽後亦不累積）\n・出賽及操練都不會受傷\n・賽事完畢後能力回復原本數值（疲勞仍 0），注射次數會保留，下次藥力再翻一倍`)) return;
   h.needle=nx;
   ST_KEYS.forEach(k=>{ h.st[k]=MAGIC_CAP; });
