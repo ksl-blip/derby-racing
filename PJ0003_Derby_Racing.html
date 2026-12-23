@@ -546,10 +546,35 @@ HK_JOCKEYS.forEach(j=>JOCKEYS.push(j));
       note:JK_TAIL[(i*5)%JK_TAIL.length]+(ab<55?'，年輕見習級。':'。')});
   }
 })();
-/* 專屬見習騎師：能力較低，但有 ▲3kg 減磅優勢（只在自家馬房服役） */
-const MY_APPRENTICE={id:'ja',name:'見習 祐介',ab:56,style:'lead',fee:20000,allow:3,own:true,
-  note:'自家專屬見習騎師，減磅 ▲3kg，幹勁十足但經驗尚淺。'};
-JOCKEYS.push(MY_APPRENTICE);
+/* 專屬見習騎師：丹尼爾、嘉倫。經驗（出賽次數）越多，能力越強、減磅越少 */
+const APPRENTICES=[
+  {id:'ja1',name:'見習 丹尼爾',en:'Daniel',base:50,apex:93,style:'mid',fee:20000,allow:3,own:true,
+   note:'自家見習騎師（丹尼爾），中段推進擅長，出賽越多成長越快。'},
+  {id:'ja2',name:'見習 嘉倫',en:'Karen',base:52,apex:91,style:'closer',fee:20000,allow:3,own:true,
+   note:'自家見習騎師（嘉倫），後上型，經驗累積後爆發力驚人。'}
+];
+APPRENTICES.forEach(a=>{ a.ab=a.base; JOCKEYS.push(a); });
+const MY_APPRENTICE=APPRENTICES[0];
+/* 見習騎師能力＝基礎 + (上限−基礎)×(1−e^(−經驗/55))；減磅隨經驗遞減，滿 120 戰畢業 */
+function jkExp(j){ return (S&&S.jk&&S.jk[j.id])||0; }
+function jkAb(j){
+  if(!j) return 70;
+  if(!j.base) return j.ab;
+  const e=jkExp(j);
+  return Math.max(j.base,Math.min(j.apex,Math.round(j.base+(j.apex-j.base)*(1-Math.exp(-e/55)))));
+}
+function jkAllow(j){
+  if(!j||!j.base) return (j&&j.allow)||0;
+  const e=jkExp(j);
+  if(e>=120) return 0;
+  if(e>=80) return 1;
+  if(e>=40) return 2;
+  return 3;
+}
+function jkAddExp(j,n){
+  if(!j||!j.base) return;
+  S.jk=S.jk||{}; S.jk[j.id]=Math.max(0,(S.jk[j.id]||0)+n);
+}
 /* NPC 只可使用一般騎師（專屬見習只替玩家策騎） */
 const NPC_JOCKEYS=JOCKEYS.filter(j=>!j.own);
 function jockeyById(id){return JOCKEYS.find(j=>j.id===id)||JOCKEYS[JOCKEYS.length-1];}
@@ -1231,6 +1256,7 @@ function newGame(){
     debt:0, bankWeeks:0, lang:'jp',
     stand:{y:2026,j:{},t:{},jp:{},tp:{}}, champions:[], allJP:{}, allTP:{},
     stableName:'自家馬房',
+    jk:{ja1:0,ja2:0},
     silk:defaultSilk()
   };
   /* --- 初始四馬：兩歲牡／牝、三歲牡／牝，全部高質素（馬房） --- */
@@ -1322,6 +1348,7 @@ function migrateSeason(){
   if(!S.allTP) S.allTP={};
   if(!Array.isArray(S.champions)) S.champions=[];
   if(!S.stableName) S.stableName='自家馬房';
+  if(!S.jk) S.jk={ja1:0,ja2:0};
 }
 function migrateHorses(){
   (S.horses||[]).forEach(h=>{
@@ -1389,10 +1416,11 @@ function racePerf(h,race,tactic,jockey,extra){
   const aptD=h.apt[distClass(race.dist)];
   const aptT=aptStyle(h,tactic);
   let v=base*(0.845 + 0.095*(aptS/100) + 0.095*(aptD/100) + 0.075*(aptT/100));
-  const jb=jockey?jockey.ab:70;
+  const jb=jockey?jkAb(jockey):70;
   v*= 0.952 + 0.085*(jb/100);
   if(jockey&&jockey.style===tactic) v*=1.018;          // 騎師擅長跑法加成
-  if(jockey&&jockey.allow) v*=1+jockey.allow*0.0025;   // 見習減磅：每 1kg ≒ +0.25% 發揮
+  const al=jkAllow(jockey);
+  if(al) v*=1+al*0.0025;                               // 見習減磅：每 1kg ≒ +0.25% 發揮
   const fat=extra.fatigue===undefined?h.fatigue:extra.fatigue;
   v*= 1 - clamp(fat,0,100)*0.0022;                      // 疲勞懲罰
   const cond=extra.cond===undefined?h.cond:extra.cond;
@@ -2415,6 +2443,16 @@ function runRace(race,auto){
   race.done=true;
   settleBets(race);
   awardPrizes(race);
+  /* 見習騎師經驗累積：出賽 +1，勝出再 +1 */
+  try{
+    const winId=res&&res.order?res.order[0]:-1;
+    (res&&res.runners?res.runners:[]).forEach((r,i)=>{
+      const rn=r.r||r;
+      const jid=(r.jid!==undefined)?r.jid:(rn?rn.jid:null);
+      const j=jockeyById(jid);
+      if(j&&j.base&&rn&&rn.isMe) jkAddExp(j,1+(res.order[0]===i?1:0));
+    });
+  }catch(e){}
   race.moneyAfter=S.money;
   /* コースレコード更新判定 */
   if(!S.records) S.records={};
@@ -2736,7 +2774,7 @@ function aiBestRace(h){
 function aiJockey(h,tac){
   let best=null;
   JOCKEYS.forEach(j=>{
-    let sc=j.ab+(j.style===tac?6:0)+(j.allow?4:0)-j.fee/50000+(j.own?7:0);
+    let sc=jkAb(j)+(j.style===tac?6:0)+(jkAllow(j)?4:0)-j.fee/50000+(j.own?7:0);
     if(!best||sc>best.sc) best={j:j,sc:sc};
   });
   return best?best.j:MY_APPRENTICE;
@@ -3277,12 +3315,13 @@ function openEnter(rid){
     html+=blkHTML;
   html+='<div class="lbl">選擇騎師（50 名＋專屬見習 ▲3kg）</div>';
     html+='<div class="jlist" id="jList">';
-    JOCKEYS.slice().sort((a,b)=>(b.own?1:0)-(a.own?1:0)||b.ab-a.ab).forEach((j,i)=>{
+    JOCKEYS.slice().sort((a,b)=>(b.own?1:0)-(a.own?1:0)||jkAb(b)-jkAb(a)).forEach((j,i)=>{
       html+=`<label class="jitem ${j.own?'own':''}">
         <input type="radio" name="jk" value="${j.id}" ${i===0?'checked':''}>
         <span class="jn">${j.name}${j.flag?`<span class="jflag">${j.flag}</span>`:''}${jockeyEN(j)}${j.own?'　<span class="tag gold">專屬</span>':''}</span>
-        <span class="jb">${j.ab}</span><span class="js">${STYLE_NAME[j.style]}</span>
-        ${j.allow?`<span class="tag gold">▲${j.allow}kg</span>`:''}
+        <span class="jb">${jkAb(j)}</span><span class="js">${STYLE_NAME[j.style]}</span>
+        ${j.base?`<span class="tag">經驗 ${jkExp(j)} 戰</span>`:''}
+        ${jkAllow(j)?`<span class="tag gold">▲${jkAllow(j)}kg</span>`:''}
         <span class="jr">${yen(j.fee)}</span></label>`;
     });
     html+='</div>';
@@ -3499,6 +3538,27 @@ function openMarketSire(sid){
 }
 
 /* ============ §9-11 紀錄 ============ */
+
+
+/* ---- 見習騎師成長表（丹尼爾・嘉倫） ---- */
+function apprenticeHTML(){
+  const rows=APPRENTICES.map(j=>{
+    const e=jkExp(j), ab=jkAb(j), al=jkAllow(j);
+    const pct=Math.round((ab-j.base)/Math.max(1,(j.apex-j.base))*100);
+    return `<div class="card" style="padding:7px 9px">
+      <div class="row"><div class="nm" style="font-size:12px">${j.name}</div>
+        <span class="sub" style="font-size:9px">${j.en}</span><div class="sp"></div>
+        <span class="tag gold">能力 ${ab}</span></div>
+      <div class="sub" style="margin-top:3px">${STYLE_NAME[j.style]}｜經驗 ${e} 戰｜減磅 ${al?('▲'+al+'kg'):'已畢業（0kg）'}</div>
+      <div style="height:6px;background:#12301f;border-radius:3px;margin-top:5px;overflow:hidden">
+        <div style="height:100%;width:${Math.max(2,pct)}%;background:linear-gradient(90deg,#c9a227,#ffe9a8)"></div></div>
+      <div class="sub" style="font-size:9px;margin-top:3px">基礎 ${j.base} → 上限 ${j.apex}（每戰經驗 +1，勝出 +2）</div>
+    </div>`;
+  }).join('');
+  let h='<div class="sec">見習騎師成長（丹尼爾・嘉倫）</div>'+rows;
+  h+='<div class="sub" style="padding:0 4px 6px;font-size:10px">兩名見習隨出賽次數成長：能力＝基礎＋(上限−基礎)×(1−e^(−經驗/55))；減磅 40 戰後 ▲2kg、80 戰後 ▲1kg、120 戰畢業。</div>';
+  return h;
+}
 
 /* ---- 一級賽名錄：全部 G1 逐場列出（不簡化） ---- */
 function stakesCatalogHTML(){
@@ -3738,6 +3798,7 @@ function recordsHTML(){
   });
   h+='</div>';
 
+  h+=apprenticeHTML();
   h+=stakesCatalogHTML();
 
   h+='<div class="sec">系統</div>';
