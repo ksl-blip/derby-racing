@@ -3885,29 +3885,37 @@ function wakuText(i){ return [0,4,8,10,11,13,14,15].indexOf(i%16)>=0?'#1b1b1b':'
 /* ---- 10-3 俯視路線：圈內位置 → 馬場幾何 ---- */
 /* 標準化體育場形（stadium）：下直線 → 右彎 → 上直線 → 左彎 */
 const GEO_S1=0.1733, GEO_A=0.3267;
-/* 依馬場直線長度換算：直線佔全圈比例 s1，彎道比例 a */
-let GEO={s1:GEO_S1,a:GEO_A};
-function setGeo(race){
+/* 左/右回り由 dir 決定（+1 順時針＝右回り、-1 逆時針＝左回り）；直線長短與彎道半徑按真實里程等比 */
+/* 依真實幾何按比例：全圈 = 2 條直線 + 2 段半圓（半徑由全圈與直線長反推） */
+/* R =(L-2st)/(2π)，橫向全長 W = st+2R，縱向全高 H = 2R，再等比縮放貼入畫框 */
+let GEO={s1:GEO_S1,a:GEO_A,st:0.35,r:0.30,w:1,h:0.6,dir:1};
+function setGeo(race,bw,bh){
   const c=courseOf(race);
-  const L=c.lap||2000, st=c.st||400;
-  const s1=clamp(st/L,0.09,0.30);
-  GEO.s1=s1; GEO.a=(1-2*s1)/2;
+  bw=bw||330; bh=bh||150;                          /* 像素框，等比縮放才不失真 */
+  const L=Math.max((c.lap||2000),600), st=Math.max((c.st||400),90);
+  const R=Math.max((L-2*st)/(2*Math.PI), 30);      /* 由真實數據反推彎道半徑 */
+  const Wd=st+2*R, Ht=2*R;
+  const k=Math.min(bw*0.94/Wd, bh*0.92/Ht);        /* 每米像素 → 等比例 */
+  GEO.st=(st*k)/bw; GEO.r=(R*k)/bh; GEO.w=(Wd*k)/bw; GEO.h=(Ht*k)/bh;
+  GEO.dir=(c.dir||1);
+  GEO.s1=st/L; GEO.a=(Math.PI*R)/L;                /* 位置參數按真實里程比例 */
   return GEO;
 }
 function geoPos(g){
-  const S1=GEO.s1, A=GEO.a;
+  const S1=GEO.s1, A=GEO.a, cx=0.5, cy=0.5;
+  const hs=GEO.st/2, r=GEO.r;
   g=((g%1)+1)%1;
-  if(g<S1) return {x:0.25+0.5*(g/S1), y:0.85};
+  if(g<S1) return {x:cx-hs+GEO.st*(g/S1), y:cy+r};
   if(g<S1+A){
     const t=(g-S1)/A, a=Math.PI/2-t*Math.PI;
-    return {x:0.75+0.30*Math.cos(a), y:0.55+0.30*Math.sin(a)};
+    return {x:cx+hs+r*Math.cos(a), y:cy+r*Math.sin(a)};
   }
   if(g<S1+A+S1){
     const t=(g-S1-A)/S1;
-    return {x:0.75-0.5*t, y:0.25};
+    return {x:cx+hs-GEO.st*t, y:cy-r};
   }
   const t=(g-S1-A-S1)/A, a=-Math.PI/2-t*Math.PI;
-  return {x:0.25+0.30*Math.cos(a), y:0.55+0.30*Math.sin(a)};
+  return {x:cx-hs+r*Math.cos(a), y:cy+r*Math.sin(a)};
 }
 function onCorner(g){
   const S1=GEO.s1, A=GEO.a;
@@ -4501,12 +4509,12 @@ function drawMap(){
   const ctx=ANIM.mctx, W=ANIM.MW, H=ANIM.MH, race=ANIM.race, res=ANIM.res;
   if(!ctx||!W) return;
   const c=courseOf(race);
-  setGeo(race);
-  ctx.clearRect(0,0,W,H);
-  ctx.fillStyle='#071a10'; ctx.fillRect(0,0,W,H);
-
   const padX=26, padY=17;
   const boxW=Math.min(W-padX*2,360), boxH=H-padY*2;   /* 寬螢幕下限制寬度，保持橢圓比例 */
+  setGeo(race,boxW,boxH);
+
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='#071a10'; ctx.fillRect(0,0,W,H);
   const ox=(W-boxW)/2;
   const P=p=>({x:ox+p.x*boxW, y:padY+p.y*boxH});
 
@@ -4526,7 +4534,7 @@ function drawMap(){
   ctx.beginPath();
   for(let i=0;i<=140;i++){
     const q=P(geoPos(i/140));
-    const cx=ox+0.5*boxW, cy=padY+0.55*boxH;
+    const cx=ox+0.5*boxW, cy=padY+0.5*boxH;
     ctx.lineTo(q.x+(cx-q.x)*0.30, q.y+(cy-q.y)*0.30);
   }
   ctx.closePath(); ctx.fill();
@@ -4548,7 +4556,7 @@ function drawMap(){
   ctx.fillStyle='#9fc7ac'; ctx.font='9px ui-monospace,monospace';
   ctx.fillText(race.course+'  '+c.label,7,12);
   ctx.fillStyle='#6f9a80';
-  ctx.fillText(c.lap+'m / '+race.dist+'m',7,H-5);
+  ctx.fillText(c.lap+'m・直線'+c.st+'m（'+Math.round(c.st/c.lap*100)+'%）/ 本場'+race.dist+'m',7,H-5);
   ctx.strokeStyle='#ffd75e'; ctx.lineWidth=1.4;
   ctx.beginPath();
   if(c.dir>0) ctx.arc(W-22,14,8,Math.PI*0.15,Math.PI*1.15);
