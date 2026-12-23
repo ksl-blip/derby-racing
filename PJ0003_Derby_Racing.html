@@ -652,6 +652,8 @@ const G3_NAMES=['ルーキーS','フレッシュS','ニューイヤーS','ウィ
 /* ---- 真實重賞年曆（G1／G2／G3：月份・馬場・距離・場地與現實一致） ---- */
 const EN_NAMES={"フェブラリーS": "February Stakes", "高松宮記念": "Takamatsunomiya Kinen", "大阪杯": "Osaka Hai", "桜花賞": "Oka Sho (1000 Guineas)", "皐月賞": "Satsuki Sho (2000 Guineas)", "天皇賞（春）": "Tenno Sho (Spring)", "NHKマイルC": "NHK Mile Cup", "オークス": "Yushun Himba (Oaks)", "日本ダービー": "Tokyo Yushun (Derby)", "安田記念": "Yasuda Kinen", "宝塚記念": "Takarazuka Kinen", "スプリンターズS": "Sprinters Stakes", "秋華賞": "Shuka Sho", "菊花賞": "Kikuka Sho (St. Leger)", "天皇賞（秋）": "Tenno Sho (Autumn)", "エリザベス女王杯": "Queen Elizabeth II Cup", "マイルCS": "Mile Championship", "ジャパンカップ": "Japan Cup", "チャンピオンズC": "Champions Cup", "阪神ジュベナイルF": "Hanshin Juvenile Fillies", "朝日杯フューチュリティS": "Asahi Hai Futurity Stakes", "有馬記念": "Arima Kinen (Grand Prix)", "ホープフルS": "Hopeful Stakes", "香港盃": "Hong Kong Cup", "香港一哩錦標": "Hong Kong Mile", "香港短途錦標": "Hong Kong Sprint", "香港瓶": "Hong Kong Vase", "沙地盃": "Saudi Cup", "沙地利雅得短途錦標": "Riyadh Dirt Sprint", "杜拜世界盃": "Dubai World Cup", "杜拜司馬經典賽": "Dubai Sheema Classic", "杜拜金莎軒錦標": "Dubai Golden Shaheen", "聖詹姆士皇宮錦標": "St James's Palace Stakes", "英皇佐治六世及女皇伊利沙伯錦標": "King George VI & Queen Elizabeth Stakes", "英國冠軍錦標": "Champion Stakes", "法國二千堅尼": "Poule d'Essai des Poulains", "法國橡樹大賽": "Prix de Diane (French Oaks)", "凱旋門賞": "Prix de l'Arc de Triomphe", "オータムカップ": "Autumn Cup", "グランドチャンピオンS": "Grand Champion Stakes", "キングスカップ": "King's Cup", "ナショナルS": "National Stakes", "エンパイアS": "Empire Stakes", "ロイヤルカップ": "Royal Cup", "マイルグランプリ": "Mile Grand Prix", "スプリントグランプリ": "Sprint Grand Prix", "クラシックトロフィー": "Classic Trophy", "ゴールドトロフィー": "Gold Trophy", "シニアチャンピオンS": "Senior Champion Stakes", "オールスターC": "All-Star Cup", "ジャパンゴールドC": "Japan Gold Cup", "メモリアルS": "Memorial Stakes", "センチュリーC": "Century Cup", "ヤングチャンピオンC": "Young Champion Cup", "クイーンズカップ": "Queen's Cup", "グレートチャレンジ": "Great Challenge", "サマーグランプリ": "Summer Grand Prix", "トウキョウ大賞": "Tokyo Grand Prize"};
 function raceEN(name){ return EN_NAMES[name]||''; }
+Object.assign(EN_NAMES,{"ヴィクトリアマイル":"Victoria Mile","百週年紀念短途盃":"Centenary Sprint Cup","董事盃":"Stewards' Cup","香港經典一哩賽":"Hong Kong Classic Mile","女皇銀禧紀念盃":"Queen's Silver Jubilee Cup","香港金盃":"Hong Kong Gold Cup","香港打吡大賽":"Hong Kong Derby","主席短途獎":"Chairman's Sprint Prize","冠軍一哩賽":"Champions Mile","女皇盃":"Queen Elizabeth II Cup","香港冠軍暨遮打盃":"Champions & Chater Cup","杜拜草地大賽":"Dubai Turf","阿爾庫茲短途錦標":"Al Quoz Sprint","阿聯酋總統盃":"President's Cup","法國一千堅尼":"Poule d'Essai des Pouliches","法國打吡":"Prix du Jockey Club","巴黎大賞":"Grand Prix de Paris","聖格盧大賞":"Grand Prix de Saint-Cloud","羅斯齊爾德大賞":"Prix Rothschild","傑克莫華大賽":"Prix Jacques le Marois","莫里斯德傑斯特大賞":"Prix Maurice de Gheest","尚羅曼尼大賞":"Prix Jean Romanet","維梅耶大賞":"Prix Vermeille","歌劇大賞":"Prix de l'Opéra","隆尚教堂大賞":"Prix de l'Abbaye","森林大賞":"Prix de la Forêt","皇家地大賞":"Prix du Cadran","馬塞爾布薩克賞":"Prix Marcel Boussac","尚盧利加迪大賞":"Prix Jean-Luc Lagardère","英國二千堅尼":"2,000 Guineas","英國一千堅尼":"1,000 Guineas","樂景傑錦標":"Lockinge Stakes","英國橡樹大賽":"Epsom Oaks","英國打吡大賽":"Epsom Derby","加冕盃":"Coronation Cup","威爾斯親王錦標":"Prince of Wales's Stakes","雅士谷金盃":"Ascot Gold Cup","加冕錦標":"Coronation Stakes","英聯邦盃":"Commonwealth Cup","日蝕大賽":"Eclipse Stakes","七月盃":"July Cup","薩塞克斯錦標":"Sussex Stakes","蘭秀錦標":"Nassau Stakes","約克國際錦標":"International Stakes","約克郡橡樹大賽":"Yorkshire Oaks","楠索普錦標":"Nunthorpe Stakes","聖烈治錦標":"St Leger Stakes","短途盃":"Sprint Cup","卓維利園錦標":"Cheveley Park Stakes","中央公園錦標":"Middle Park Stakes","太陽戰車錦標":"Sun Chariot Stakes","女皇伊利沙伯二世錦標":"Queen Elizabeth II Stakes","英國冠軍雌馬錦標":"British Champions Fillies & Mares","未來錦標":"Futurity Stakes","柯爾錦標":"C F Orr Stakes","藍鑽石錦標":"Blue Diamond Stakes","閃電錦標":"Lightning Stakes","金拖鞋大賽":"Golden Slipper","玫瑰崗堅尼":"Rosehill Guineas","蘭域堅尼":"Randwick Guineas","澳洲盃":"Australian Cup","新市場讓賽":"Newmarket Handicap","澳洲堅尼":"Australian Guineas","唐卡斯特讓賽":"Doncaster Mile","澳洲打吡":"Australian Derby","悉尼盃":"Sydney Cup","女皇伊利沙伯錦標":"Queen Elizabeth Stakes","全齡錦標":"All Aged Stakes","澳洲橡樹大賽":"Australian Oaks","一千堅尼":"Thousand Guineas","東奔盃":"Doomben Cup","昆士蘭打吡":"Queensland Derby","史德布克錦標":"Stradbroke Handicap","昆士蘭橡樹":"Queensland Oaks","和域錦標":"Winx Stakes","佐治文斯錦標":"George Main Stakes","摩亞錦標":"Moir Stakes","萬利福斯錦標":"Manikato Stakes","覺士盾":"Cox Plate","考菲爾德堅尼":"Caulfield Guineas","考菲爾德盃":"Caulfield Cup","墨爾本盃":"Melbourne Cup","維多利亞打吡":"Victoria Derby","冠軍短途錦標":"Champions Sprint","冠軍錦標":"Champions Stakes"});
+
 const STAKES=[
   /* G1 */
   {g:'g1',name:'フェブラリーS',c:'東京',d:1600,s:'dirt',m:2},
@@ -792,7 +794,93 @@ STAKES.push(
   /* 法國 */
   {g:'g1',name:'法國二千堅尼',c:'隆尚',d:1600,s:'turf',m:5,intl:'法國'},
   {g:'g1',name:'法國橡樹大賽',c:'隆尚',d:2100,s:'turf',m:6,intl:'法國',sex:'牝'},
-  {g:'g1',name:'凱旋門賞',c:'隆尚',d:2400,s:'turf',m:10,intl:'法國'}
+  {g:'g1',name:'凱旋門賞',c:'隆尚',d:2400,s:'turf',m:10,intl:'法國'},
+  /* ---- 完整一級賽名單（追加：日本／香港／杜拜・阿聯酋／法國／英國／澳洲）---- */
+  {g:'g1',name:'ヴィクトリアマイル',c:'東京',d:1600,s:'turf',m:5,sex:'牝'},
+  {g:'g1',name:'百週年紀念短途盃',c:'沙田',d:1200,s:'turf',m:1,intl:'香港'},
+  {g:'g1',name:'董事盃',c:'沙田',d:1600,s:'turf',m:1,intl:'香港'},
+  {g:'g1',name:'香港經典一哩賽',c:'沙田',d:1600,s:'turf',m:1,intl:'香港'},
+  {g:'g1',name:'女皇銀禧紀念盃',c:'沙田',d:1400,s:'turf',m:2,intl:'香港'},
+  {g:'g1',name:'香港金盃',c:'沙田',d:2000,s:'turf',m:2,intl:'香港'},
+  {g:'g1',name:'香港打吡大賽',c:'沙田',d:2000,s:'turf',m:3,intl:'香港'},
+  {g:'g1',name:'主席短途獎',c:'沙田',d:1200,s:'turf',m:4,intl:'香港'},
+  {g:'g1',name:'冠軍一哩賽',c:'沙田',d:1600,s:'turf',m:4,intl:'香港'},
+  {g:'g1',name:'女皇盃',c:'沙田',d:2000,s:'turf',m:4,intl:'香港'},
+  {g:'g1',name:'香港冠軍暨遮打盃',c:'沙田',d:2400,s:'turf',m:5,intl:'香港'},
+  {g:'g1',name:'杜拜草地大賽',c:'美丹',d:1800,s:'turf',m:3,intl:'杜拜'},
+  {g:'g1',name:'阿爾庫茲短途錦標',c:'美丹',d:1200,s:'turf',m:3,intl:'杜拜'},
+  {g:'g1',name:'阿聯酋總統盃',c:'阿布扎比',d:2200,s:'dirt',m:11,intl:'阿聯酋'},
+  {g:'g1',name:'法國一千堅尼',c:'隆尚',d:1600,s:'turf',m:5,sex:'牝',intl:'法國'},
+  {g:'g1',name:'法國打吡',c:'尚蒂伊',d:2100,s:'turf',m:6,intl:'法國'},
+  {g:'g1',name:'巴黎大賞',c:'隆尚',d:2400,s:'turf',m:7,intl:'法國'},
+  {g:'g1',name:'聖格盧大賞',c:'聖格盧',d:2400,s:'turf',m:7,intl:'法國'},
+  {g:'g1',name:'羅斯齊爾德大賞',c:'多維爾',d:1600,s:'turf',m:7,sex:'牝',intl:'法國'},
+  {g:'g1',name:'傑克莫華大賽',c:'多維爾',d:1600,s:'turf',m:8,intl:'法國'},
+  {g:'g1',name:'莫里斯德傑斯特大賞',c:'多維爾',d:1300,s:'turf',m:8,intl:'法國'},
+  {g:'g1',name:'尚羅曼尼大賞',c:'多維爾',d:2000,s:'turf',m:8,sex:'牝',intl:'法國'},
+  {g:'g1',name:'維梅耶大賞',c:'隆尚',d:2400,s:'turf',m:9,sex:'牝',intl:'法國'},
+  {g:'g1',name:'歌劇大賞',c:'隆尚',d:2000,s:'turf',m:10,sex:'牝',intl:'法國'},
+  {g:'g1',name:'隆尚教堂大賞',c:'隆尚',d:1000,s:'turf',m:10,intl:'法國'},
+  {g:'g1',name:'森林大賞',c:'隆尚',d:1400,s:'turf',m:10,intl:'法國'},
+  {g:'g1',name:'皇家地大賞',c:'隆尚',d:4000,s:'turf',m:10,intl:'法國'},
+  {g:'g1',name:'馬塞爾布薩克賞',c:'隆尚',d:1600,s:'turf',m:10,sex:'牝',intl:'法國'},
+  {g:'g1',name:'尚盧利加迪大賞',c:'隆尚',d:1600,s:'turf',m:10,intl:'法國'},
+  {g:'g1',name:'英國二千堅尼',c:'新市場',d:1600,s:'turf',m:5,intl:'英國'},
+  {g:'g1',name:'英國一千堅尼',c:'新市場',d:1600,s:'turf',m:5,sex:'牝',intl:'英國'},
+  {g:'g1',name:'樂景傑錦標',c:'紐伯里',d:1600,s:'turf',m:5,intl:'英國'},
+  {g:'g1',name:'英國橡樹大賽',c:'葉森',d:2400,s:'turf',m:6,sex:'牝',intl:'英國'},
+  {g:'g1',name:'英國打吡大賽',c:'葉森',d:2400,s:'turf',m:6,intl:'英國'},
+  {g:'g1',name:'加冕盃',c:'葉森',d:2400,s:'turf',m:6,intl:'英國'},
+  {g:'g1',name:'威爾斯親王錦標',c:'雅士谷',d:2000,s:'turf',m:6,intl:'英國'},
+  {g:'g1',name:'雅士谷金盃',c:'雅士谷',d:4000,s:'turf',m:6,intl:'英國'},
+  {g:'g1',name:'加冕錦標',c:'雅士谷',d:1600,s:'turf',m:6,sex:'牝',intl:'英國'},
+  {g:'g1',name:'英聯邦盃',c:'雅士谷',d:1200,s:'turf',m:6,intl:'英國'},
+  {g:'g1',name:'日蝕大賽',c:'沙丘園',d:2000,s:'turf',m:7,intl:'英國'},
+  {g:'g1',name:'七月盃',c:'新市場',d:1200,s:'turf',m:7,intl:'英國'},
+  {g:'g1',name:'薩塞克斯錦標',c:'古活',d:1600,s:'turf',m:8,intl:'英國'},
+  {g:'g1',name:'蘭秀錦標',c:'古活',d:2000,s:'turf',m:8,sex:'牝',intl:'英國'},
+  {g:'g1',name:'約克國際錦標',c:'約克',d:2100,s:'turf',m:8,intl:'英國'},
+  {g:'g1',name:'約克郡橡樹大賽',c:'約克',d:2400,s:'turf',m:8,sex:'牝',intl:'英國'},
+  {g:'g1',name:'楠索普錦標',c:'約克',d:1000,s:'turf',m:8,intl:'英國'},
+  {g:'g1',name:'聖烈治錦標',c:'唐加士達',d:2900,s:'turf',m:9,intl:'英國'},
+  {g:'g1',name:'短途盃',c:'希鐸',d:1200,s:'turf',m:9,intl:'英國'},
+  {g:'g1',name:'卓維利園錦標',c:'新市場',d:1200,s:'turf',m:9,sex:'牝',intl:'英國'},
+  {g:'g1',name:'中央公園錦標',c:'新市場',d:1200,s:'turf',m:9,intl:'英國'},
+  {g:'g1',name:'太陽戰車錦標',c:'新市場',d:1600,s:'turf',m:10,sex:'牝',intl:'英國'},
+  {g:'g1',name:'女皇伊利沙伯二世錦標',c:'雅士谷',d:1600,s:'turf',m:10,intl:'英國'},
+  {g:'g1',name:'英國冠軍雌馬錦標',c:'雅士谷',d:2400,s:'turf',m:10,sex:'牝',intl:'英國'},
+  {g:'g1',name:'未來錦標',c:'考菲爾德',d:1400,s:'turf',m:2,intl:'澳洲'},
+  {g:'g1',name:'柯爾錦標',c:'考菲爾德',d:1400,s:'turf',m:2,intl:'澳洲'},
+  {g:'g1',name:'藍鑽石錦標',c:'考菲爾德',d:1200,s:'turf',m:2,intl:'澳洲'},
+  {g:'g1',name:'閃電錦標',c:'費明頓',d:1000,s:'turf',m:2,intl:'澳洲'},
+  {g:'g1',name:'金拖鞋大賽',c:'玫瑰山',d:1200,s:'turf',m:3,intl:'澳洲'},
+  {g:'g1',name:'玫瑰崗堅尼',c:'玫瑰山',d:2000,s:'turf',m:3,intl:'澳洲'},
+  {g:'g1',name:'蘭域堅尼',c:'蘭域',d:1600,s:'turf',m:3,intl:'澳洲'},
+  {g:'g1',name:'澳洲盃',c:'費明頓',d:2000,s:'turf',m:3,intl:'澳洲'},
+  {g:'g1',name:'新市場讓賽',c:'費明頓',d:1200,s:'turf',m:3,intl:'澳洲'},
+  {g:'g1',name:'澳洲堅尼',c:'費明頓',d:1600,s:'turf',m:3,intl:'澳洲'},
+  {g:'g1',name:'唐卡斯特讓賽',c:'蘭域',d:1600,s:'turf',m:4,intl:'澳洲'},
+  {g:'g1',name:'澳洲打吡',c:'蘭域',d:2400,s:'turf',m:4,intl:'澳洲'},
+  {g:'g1',name:'悉尼盃',c:'蘭域',d:3200,s:'turf',m:4,intl:'澳洲'},
+  {g:'g1',name:'女皇伊利沙伯錦標',c:'蘭域',d:2000,s:'turf',m:4,intl:'澳洲'},
+  {g:'g1',name:'全齡錦標',c:'蘭域',d:1400,s:'turf',m:4,intl:'澳洲'},
+  {g:'g1',name:'澳洲橡樹大賽',c:'蘭域',d:2400,s:'turf',m:4,sex:'牝',intl:'澳洲'},
+  {g:'g1',name:'一千堅尼',c:'蘭域',d:1600,s:'turf',m:4,sex:'牝',intl:'澳洲'},
+  {g:'g1',name:'東奔盃',c:'鷹園',d:2200,s:'turf',m:5,intl:'澳洲'},
+  {g:'g1',name:'昆士蘭打吡',c:'鷹園',d:2400,s:'turf',m:6,intl:'澳洲'},
+  {g:'g1',name:'史德布克錦標',c:'鷹園',d:1400,s:'turf',m:6,intl:'澳洲'},
+  {g:'g1',name:'昆士蘭橡樹',c:'鷹園',d:2200,s:'turf',m:6,sex:'牝',intl:'澳洲'},
+  {g:'g1',name:'和域錦標',c:'蘭域',d:1400,s:'turf',m:8,intl:'澳洲'},
+  {g:'g1',name:'佐治文斯錦標',c:'蘭域',d:1600,s:'turf',m:9,intl:'澳洲'},
+  {g:'g1',name:'摩亞錦標',c:'滿利谷',d:1000,s:'turf',m:9,intl:'澳洲'},
+  {g:'g1',name:'萬利福斯錦標',c:'滿利谷',d:1200,s:'turf',m:10,intl:'澳洲'},
+  {g:'g1',name:'覺士盾',c:'滿利谷',d:2040,s:'turf',m:10,intl:'澳洲'},
+  {g:'g1',name:'考菲爾德堅尼',c:'考菲爾德',d:1600,s:'turf',m:10,intl:'澳洲'},
+  {g:'g1',name:'考菲爾德盃',c:'考菲爾德',d:2400,s:'turf',m:10,intl:'澳洲'},
+  {g:'g1',name:'墨爾本盃',c:'費明頓',d:3200,s:'turf',m:11,intl:'澳洲'},
+  {g:'g1',name:'維多利亞打吡',c:'費明頓',d:2500,s:'turf',m:11,intl:'澳洲'},
+  {g:'g1',name:'冠軍短途錦標',c:'費明頓',d:1200,s:'turf',m:11,intl:'澳洲'},
+  {g:'g1',name:'冠軍錦標',c:'費明頓',d:2000,s:'turf',m:11,intl:'澳洲'},
 );
 /* 同年賽名登記：真實重賞每年一次，虛構賽名同年亦不重複 */
 function raceNameUsed(name){
@@ -1822,13 +1910,13 @@ function genWeeklyRaces(){
     list.push(r);
   })();
 
-  /* ---- 當月重賞若剩餘場次 ≥ 本月剩餘週數，本週必須排一場（確保經典賽年內全部舉行）---- */
+  /* ---- 當月重賞（日本＋海外全部一級賽）依剩餘週數分配，確保年內全數舉行 ---- */
   (function(){
     const weeksLeft=4-((S.w-1)%4);
-    const rem=STAKES.filter(x=>x.m===mo&&!stakeUsed(x.name)).sort((a,b)=>a.g.localeCompare(b.g));
-    if(rem.length>=weeksLeft&&rem.length){
-      list.push(mkRace(rem[0].g,used,null,rem[0].name));
-    }
+    const rem=STAKES.filter(x=>x.m===mo&&!stakeUsed(x.name));
+    if(!rem.length) return;
+    const quota=Math.max(1,Math.ceil(rem.length/weeksLeft));
+    rem.slice(0,quota).forEach(x=>{ list.push(mkRace(x.g,used,null,x.name)); });
   })();
 
   /* ---- 重賞：當月真實賽事，通常 1–2 場 ---- */
@@ -3332,6 +3420,30 @@ function openMarketSire(sid){
 }
 
 /* ============ §9-11 紀錄 ============ */
+
+/* ---- 一級賽名錄：全部 G1 逐場列出（不簡化） ---- */
+function stakesCatalogHTML(){
+  const REG=['日本','香港','杜拜','阿聯酋','沙地阿拉伯','法國','英國','澳洲'];
+  const by={};
+  STAKES.filter(x=>x.g==='g1').forEach(x=>{ const k=x.intl||'日本'; (by[k]=by[k]||[]).push(x); });
+  let h='<div class="sec">一級賽名錄（全年全部 '+STAKES.filter(x=>x.g==='g1').length+' 場）</div>';
+  REG.forEach(k=>{
+    const arr=(by[k]||[]).slice().sort((a,b)=>a.m-b.m||a.d-b.d);
+    if(!arr.length) return;
+    h+=`<div class="card" style="padding:6px 8px">
+      <div class="row"><div class="nm" style="font-size:12px">${k==='日本'?'🇯🇵 日本':'🌏 '+k}</div><div class="sp"></div><span class="sub">${arr.length} 場</span></div>
+      <table class="tbl"><tr><th>月</th><th>賽事</th><th>馬場</th><th class="num">距離</th></tr>`;
+    arr.forEach(x=>{
+      h+=`<tr><td class="num">${x.m}</td>
+        <td>${x.name}${x.sex?' <span class="sub">牝</span>':''}<div class="sub" style="font-size:9px">${raceEN(x.name)}</div></td>
+        <td>${x.c}<div class="sub" style="font-size:9px">${(COURSES[x.c]||{}).shape||''}</div></td>
+        <td class="num">${x.d}<div class="sub" style="font-size:9px">${x.s==='dirt'?'泥':'芝'}</div></td></tr>`;
+    });
+    h+='</table></div>';
+  });
+  return h;
+}
+
 function recordsHTML(){
   const st=S.stats;
   let h='<div class="sec">牧場通算</div>';
@@ -3547,6 +3659,8 @@ function recordsHTML(){
   });
   h+='</div>';
 
+  h+=stakesCatalogHTML();
+
   h+='<div class="sec">系統</div>';
   h+='<div class="card"><div class="btns">';
   h+='<button class="sm" onclick="save();toast(\'已存檔\')">立即存檔</button>';
@@ -3683,7 +3797,25 @@ const COURSES={
   '利雅得':{dir: 1,label:'右回り',lap:2000,st:400,shape:'沙地・乾燥快跑道',country:'沙地阿拉伯',grass:'#7a6136',sky:['#2a1e10','#4a3a1e'],stand:'#2a2318',hill:'#3a2f1c'},
   '美丹':{dir: 1,label:'左回り',lap:2000,st:450,shape:'泥地・長直線',country:'杜拜',grass:'#1a6f52',sky:['#221a34','#3a2c50'],stand:'#251c30',hill:'#2e2440'},
   '雅士谷':{dir: 1,label:'右回り',lap:2400,st:500,shape:'上坡・長直線',country:'英國',grass:'#24794a',sky:['#131c2a','#27402e'],stand:'#1a2620',hill:'#16251c'},
-  '隆尚':{dir: 1,label:'右回り',lap:2400,st:530,shape:'起伏・超長直線',country:'法國',grass:'#227a4b',sky:['#101f33','#22452f'],stand:'#16251e',hill:'#122a1f'}
+  '隆尚':{dir: 1,label:'右回り',lap:2400,st:530,shape:'起伏・超長直線',country:'法國',grass:'#227a4b',sky:['#101f33','#22452f'],stand:'#16251e',hill:'#122a1f'},
+  '尚蒂伊':{dir: 1,label:'右回り',lap:2400,st:600,shape:'起伏・長直線',country:'法國',grass:'#1f7a48',sky:['#0b2034','#1c4430'],stand:'#13251c',hill:'#0f2a20'},
+  '多維爾':{dir: 1,label:'右回り',lap:2000,st:450,shape:'平坦・中直線',country:'法國',grass:'#1d7644',sky:['#0c1f31','#173f2b'],stand:'#12241b',hill:'#0e281e'},
+  '聖格盧':{dir:-1,label:'左回り',lap:2500,st:500,shape:'大回り・長直線',country:'法國',grass:'#217b47',sky:['#0f2236','#1e4330'],stand:'#14281f',hill:'#102c21'},
+  '新市場':{dir: 1,label:'右回り',lap:3400,st:800,shape:'雙直線・超長直線',country:'英國',grass:'#237c4a',sky:['#111f2e','#22422f'],stand:'#172620',hill:'#13271d'},
+  '葉森':{dir:-1,label:'左回り',lap:2400,st:500,shape:'起伏・上斜直線',country:'英國',grass:'#247b48',sky:['#121e2c','#26432f'],stand:'#182621',hill:'#142a1e'},
+  '古活':{dir: 1,label:'右回り',lap:2200,st:500,shape:'下斜・急彎',country:'英國',grass:'#227a46',sky:['#101d2b','#1f3f2c'],stand:'#16241d',hill:'#12261b'},
+  '約克':{dir:-1,label:'左回り',lap:2800,st:800,shape:'平坦・長直線',country:'英國',grass:'#257e4b',sky:['#13202f','#244430'],stand:'#182722',hill:'#142b1f'},
+  '唐加士達':{dir:-1,label:'左回り',lap:3000,st:700,shape:'平坦・長直線',country:'英國',grass:'#237b48',sky:['#121f2d','#22422e'],stand:'#17251f',hill:'#132a1e'},
+  '沙丘園':{dir: 1,label:'右回り',lap:2200,st:500,shape:'起伏・中直線',country:'英國',grass:'#217845',sky:['#0f1d2a','#1d3d2b'],stand:'#15231c',hill:'#11251a'},
+  '希鐸':{dir:-1,label:'左回り',lap:2400,st:600,shape:'平坦・中直線',country:'英國',grass:'#227a47',sky:['#101e2c','#1f402d'],stand:'#16241e',hill:'#12281c'},
+  '紐伯里':{dir:-1,label:'左回り',lap:2600,st:600,shape:'平坦・長直線',country:'英國',grass:'#237b47',sky:['#121f2e','#214330'],stand:'#172620',hill:'#13281d'},
+  '費明頓':{dir:-1,label:'左回り',lap:2300,st:450,shape:'平坦・長直線',country:'澳洲',grass:'#2a7d45',sky:['#0d2033','#1d4630'],stand:'#13271d',hill:'#0f2c20'},
+  '蘭域':{dir: 1,label:'右回り',lap:2200,st:410,shape:'起伏・中直線',country:'澳洲',grass:'#28803f',sky:['#0c1f31','#1b452e'],stand:'#12261c',hill:'#0e2b1f'},
+  '滿利谷':{dir:-1,label:'左回り',lap:1800,st:180,shape:'極小回り・超短直線',country:'澳洲',grass:'#2b7f42',sky:['#0e2134','#1d472f'],stand:'#14281e',hill:'#102c20'},
+  '考菲爾德':{dir:-1,label:'左回り',lap:2100,st:400,shape:'起伏・中直線',country:'澳洲',grass:'#297C41',sky:['#0d2032','#1c462e'],stand:'#13271d',hill:'#0f2b1f'},
+  '玫瑰山':{dir: 1,label:'右回り',lap:2000,st:400,shape:'起伏・中直線',country:'澳洲',grass:'#287e40',sky:['#0c1f30','#1b452c'],stand:'#12261c',hill:'#0e2a1e'},
+  '鷹園':{dir: 1,label:'右回り',lap:2000,st:450,shape:'平坦・中直線',country:'澳洲',grass:'#2a8043',sky:['#0e2133','#1d4730'],stand:'#14281e',hill:'#102c20'},
+  '阿布扎比':{dir: 1,label:'右回り',lap:2200,st:500,shape:'沙地・長直線',country:'阿聯酋',grass:'#8a7040',sky:['#2b2013','#4d3c22'],stand:'#2b2419',hill:'#3c301e'}
 };
 function courseOf(race){ return COURSES[race&&race.course]||COURSES['東京']; }
 
