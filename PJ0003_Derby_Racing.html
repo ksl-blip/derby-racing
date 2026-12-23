@@ -1233,19 +1233,49 @@ function newGame(){
     stableName:'自家馬房',
     silk:defaultSilk()
   };
-  /* --- 初始馬 1：三歲未出賽馬（馬房，健康良好） --- */
+  /* --- 初始四馬：兩歲牡／牝、三歲牡／牝，全部高質素（馬房） --- */
   const h1=makeHorse({
     name:'サクラテイオー', zh:'櫻花帝王', sex:'牡', age:3, rank:0, loc:'stable', bred:false,
     coat:'鹿毛', marks:{blaze:'blaze',white:false,snip:false,socks:2},
-    st:{sp:69,st:65,po:67,gu:63,co:71},
-    apt:aptOf(88,45,{short:55,mid:86,long:72},{escape:52,lead:82,mid:88,closer:70}),
+    st:{sp:90,st:88,po:89,gu:86,co:91},
+    apt:aptOf(92,78,{short:80,mid:94,long:88},{escape:58,lead:84,mid:90,closer:76}),
     growth:'普通',
     ped:{sire:'ゴールドアロー',dam:'メジロクイーン',sireSire:'キングオブホープ',sireDam:'サクラヒカリ',
          damSire:'ブルーリボン',damDam:'トウカイロマン'},
-    memo:'牧場主相中的良血馬，尚未出道。'
+    memo:'牧場主相中的良血馬，三歲高質素雄馬，尚未出道。'
   });
-  /* --- 初始馬 2：六歲繁殖牝馬（牧場，可即時配種） --- */
   const h2=makeHorse({
+    name:'トウカイホープ', zh:'東海希望', sex:'牡', age:2, rank:0, loc:'stable', bred:false,
+    coat:'黒鹿毛', marks:{blaze:'star',white:false,snip:true,socks:1},
+    st:{sp:89,st:87,po:90,gu:85,co:88},
+    apt:aptOf(90,80,{short:88,mid:90,long:74},{escape:86,lead:80,mid:76,closer:62}),
+    growth:'早熟',
+    ped:{sire:'キングオブホープ',dam:'トウカイレディ',sireSire:'ゴールドアロー',sireDam:'サクラヒカリ',
+         damSire:'ノーブルダンサー',damDam:'トウカイロマン'},
+    memo:'兩歲高質素雄馬，速度出眾，早熟型。'
+  });
+  const h3=makeHorse({
+    name:'メジロブーケ', zh:'目白花束', sex:'牝', age:3, rank:0, loc:'stable', bred:false,
+    coat:'栗毛', marks:{blaze:'blaze',white:true,snip:false,socks:3},
+    st:{sp:87,st:90,po:88,gu:89,co:86},
+    apt:aptOf(93,70,{short:74,mid:90,long:92},{escape:44,lead:72,mid:88,closer:88}),
+    growth:'普通',
+    ped:{sire:'ブルーリボン',dam:'メジロレディ',sireSire:'キングオブホープ',sireDam:'メジロガール',
+         damSire:'ゴールドアロー',damDam:'サクラクイーン'},
+    memo:'三歲高質素雌馬，長距離適性極佳，有力問鼎橡樹。'
+  });
+  const h4=makeHorse({
+    name:'サクラミント', zh:'櫻花薄荷', sex:'牝', age:2, rank:0, loc:'stable', bred:false,
+    coat:'芦毛', marks:{blaze:'star',white:false,snip:false,socks:0},
+    st:{sp:91,st:86,po:87,gu:88,co:85},
+    apt:aptOf(91,74,{short:90,mid:86,long:70},{escape:90,lead:78,mid:74,closer:66}),
+    growth:'早熟',
+    ped:{sire:'サクラヒカリ',dam:'サクラクイーン',sireSire:'ゴールドアロー',sireDam:'メジロガール',
+         damSire:'ブルーリボン',damDam:'メジロレディ'},
+    memo:'兩歲高質素雌馬，短距離爆發力驚人。'
+  });
+  /* --- 繁殖牝馬：六歲（牧場，可即時配種） --- */
+  const h5=makeHorse({
     name:'メジロクイーン', zh:'目白女王', sex:'牝', age:6, rank:5, loc:'ranch', bred:false,
     coat:'黒鹿毛', marks:{blaze:'star',white:true,snip:false,socks:0},
     st:{sp:74,st:72,po:70,gu:68,co:76},
@@ -1255,11 +1285,11 @@ function newGame(){
          damSire:'ノーブルダンサー',damDam:'サクラクイーン'},
     memo:'現役時代 3 勝的繁殖牝馬，隨時可以配種。'
   });
-  h2.starts=18; h2.wins=3; h2.seconds=2; h2.thirds=3; h2.prize=32000000;
-  S.horses.push(h1,h2);
+  h5.starts=18; h5.wins=3; h5.seconds=2; h5.thirds=3; h5.prize=32000000;
+  S.horses.push(h1,h2,h3,h4,h5);
   genWeeklyRaces();
   refreshMarket();
-  addNews('牧場開業。資金 ¥5,000 萬，馬房有 1 匹未出道馬，牧場有 1 匹繁殖牝馬。');
+  addNews('牧場開業。資金 ¥5,000 萬，馬房有 2 歲牡・牝及 3 歲牡・牝共 4 匹良駒，牧場有 1 匹繁殖牝馬。');
   save();
 }
 
