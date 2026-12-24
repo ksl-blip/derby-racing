@@ -1521,7 +1521,7 @@ function nextWeek(){
   /* 1) 馬房：操練 / 療傷 */
   S.horses.forEach(h=>{
     if(h.loc!=='stable') return;
-    if(h.magic){ magicKeep(h); return; }   // 神奇補針：能力／狀態恆定 105、無疲勞、無傷患
+    if(h.magic){ magicKeep(h); return; }   // 補針：能力／狀態恆定上限、無疲勞、無傷患
     if(h.injury){ healTick(h,rep); return; }
     applyTraining(h,rep);
     // 每週自然回復少許疲勞
@@ -2412,7 +2412,7 @@ function awardPrizes(race){
     }else if(pos===1){ h.seconds++; S.stats.seconds++; }
     else if(pos===2){ h.thirds++; S.stats.thirds++; }
     h.fatigue = h.magic ? 0 : clamp(h.fatigue+ri(18,30)+(race.intl?ri(8,14):0),0,100);
-    h.cond = h.magic ? MAGIC_CAP : clamp(h.cond-ri(6,14),0,100);
+    h.cond = h.magic ? magicCapOf(h) : clamp(h.cond-ri(6,14),0,100);
     h.bred=true;
     h.history.push({y:race.y,w:race.w,name:race.name,zhName:h.zh||h.name,grade:race.grade,gid:race.gid,pos:pos+1,dist:race.dist,surface:race.surface,prize:prize,time:res.tmap[idx].total,
       cpos:(res.cpos&&res.cpos[idx])||null, tac:r.tactic,
@@ -2606,7 +2606,7 @@ function stableCard(h){
       ${horseFace(h,54)}
       <div style="flex:1;min-width:0">
       <div class="nm">${nm(h)}</div>
-      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span>${h.magic?'<span class="tag good">💉神針 105（本場）</span>':(h.needle?'<span class="tag">💉已注 '+(h.needle||0)+' 次</span>':'')}</div>
+      <div class="row wrap" style="gap:3px;margin-top:3px">${coatTag(h)}<span class="tag">${h.sex}${h.age}歲</span><span class="tag">${markText(h)}</span>${h.magic?(magicCapOf(h)===DIM_CAP?'<span class="tag good" style="border-color:#6a7fd0;color:#cfd8ff">🌌降維 100（本場）</span>':'<span class="tag good">💉神針 105（本場）</span>'):(h.needle?'<span class="tag">💉已注 '+(h.needle||0)+' 次</span>':'')}</div>
       </div>
       <span class="badge b-${classBadge(h)}">${classLabel(h)}</span>
     </div>
@@ -2634,6 +2634,7 @@ function stableCard(h){
       <button class="sm" onclick="openRename('${h.id}')">改名</button>
       <button class="sm ghost" onclick="openStableName()">🏠 改馬房名</button>
       <button class="sm gold" onclick="magiNeedle('${h.id}')">💉神奇補針</button>
+      <button class="sm" style="border-color:#6a7fd0;color:#cfd8ff" onclick="dimNeedle('${h.id}')">🌌降維補針</button>
       <button class="sm ghost" onclick="healNeedle('${h.id}')">🩹康復針</button>
       <button class="sm ghost" onclick="openRanchMove('${h.id}')">移往牧場</button>
       <button class="sm red" onclick="sellHorse(horseById('${h.id}'))">出售</button>
@@ -2642,12 +2643,15 @@ function stableCard(h){
 }
 /* ---- 神奇補針：一場限定，能力／狀態 105、疲勞 0、不受傷；跑完回復原值 ---- */
 const MAGIC_CAP=105;                          /* 神奇補針：全部能力與狀態固定維持 105 */
-/** 補針恆效：能力／適性不低於 105、狀態 105、疲勞 0、傷患即刻痊癒 */
+const DIM_CAP=100;                            /* 降維補針：全部能力與狀態固定維持 100 */
+function magicCapOf(h){ return (h&&h.magicCap)||MAGIC_CAP; }
+/** 補針恆效：能力／適性不低於針劑上限、狀態同上限、疲勞 0、傷患即刻痊癒 */
 function magicKeep(h){
   if(!h||!h.magic) return;
-  ST_KEYS.forEach(k=>{ if(h.st[k]<MAGIC_CAP) h.st[k]=MAGIC_CAP; });
-  Object.keys(h.apt||{}).forEach(k=>{ if(h.apt[k]<MAGIC_CAP) h.apt[k]=MAGIC_CAP; });
-  h.cond=MAGIC_CAP; h.fatigue=0; h.injury=null;
+  const cap=magicCapOf(h);
+  ST_KEYS.forEach(k=>{ if(h.st[k]<cap) h.st[k]=cap; });
+  Object.keys(h.apt||{}).forEach(k=>{ if(h.apt[k]<cap) h.apt[k]=cap; });
+  h.cond=cap; h.fatigue=0; h.injury=null;
 }
 /** 兼容舊檔：needleGain 保留但一律回傳 105 */
 function needleGain(){ return MAGIC_CAP; }
@@ -2673,13 +2677,28 @@ function magiNeedle(hid){
   h.needle=nx;
   ST_KEYS.forEach(k=>{ h.st[k]=MAGIC_CAP; });
   Object.keys(h.apt).forEach(k=>{ h.apt[k]=MAGIC_CAP; });
-  h.fatigue=0; h.cond=MAGIC_CAP; h.injury=null; h.magic=true;
+  h.fatigue=0; h.cond=MAGIC_CAP; h.injury=null; h.magic=true; h.magicCap=MAGIC_CAP;
   h.train='rest'; h.trainW=S.absWeek;
   addNews(`【神蹟】${h.name} 接受了第 ${nx} 支神奇補針，本場能力與狀態提升至 ${MAGIC_CAP}（跑完回復原值）。`);
   toast(`${nm(h)}：本場能力／狀態 ${MAGIC_CAP}、疲勞 0、不受傷；跑完回復原值 💉`);
   save(); renderAll();
 }
-/* 神奇補針藥力消退：能力回復原值，疲勞仍 0、不受傷患（每次出賽後觸發，可再次注射） */
+/* ---- 降維補針：一場限定，全部能力／適性／狀態維持 100，疲勞 0、不受傷，跑完回復原值 ---- */
+function dimNeedle(hid){
+  const h=horseById(hid); if(!h) return;
+  const nx=(h.dimNeedle||0)+1;
+  if(!h.magic||!h.magicBase) h.magicBase={st:Object.assign({},h.st),apt:Object.assign({},h.apt),cond:h.cond,w:S.absWeek};
+  if(!confirm(`為「${nm(h)}」注射降維補針？（第 ${nx} 次）\n\n・全部能力（速度／耐力／爆發／根性／柔軟＋草地・泥地＋距離・跑法適性）固定維持 ${DIM_CAP}\n・狀態（コンディション）固定維持 ${DIM_CAP}\n・疲勞 0、出賽與操練都不受傷\n・只維持至出賽一場，跑完即回復原本數值（下一場要再打）`)) return;
+  h.dimNeedle=nx; h.magicCap=DIM_CAP;
+  ST_KEYS.forEach(k=>{ h.st[k]=DIM_CAP; });
+  Object.keys(h.apt).forEach(k=>{ h.apt[k]=DIM_CAP; });
+  h.fatigue=0; h.cond=DIM_CAP; h.injury=null; h.magic=true;
+  h.train='rest'; h.trainW=S.absWeek;
+  addNews(`【降維】${h.name} 注射第 ${nx} 支降維補針，本場全部能力與狀態維持 ${DIM_CAP}（跑完回復原值）。`);
+  toast(`${nm(h)}：本場能力／狀態 ${DIM_CAP}、疲勞 0、不受傷；跑完回復原值 🌌`);
+  save(); renderAll();
+}
+/* 補針藥力消退：能力回復原值，疲勞仍 0、不受傷患（每次出賽後觸發，可再次注射） */
 function restoreMagic(h){
   if(!h.magic) return;
   if(h.magicBase){
@@ -2688,7 +2707,8 @@ function restoreMagic(h){
   }
   h.magic=false; delete h.magicBase;
   h.fatigue=0; h.cond=100; h.injury=null;
-  addNews(`【藥效消退】${h.name} 的神奇補針已過，能力回復原本數值（疲勞 0、無傷患）。下一場需再注射。`);
+  const capUsed=(h.magicCap||MAGIC_CAP);
+  addNews(`【藥效消退】${h.name} 的${capUsed===DIM_CAP?'降維補針':'神奇補針'}已過，能力回復原本數值（疲勞 0、無傷患）。下一場需再注射。`);
   toast(`${nm(h)}：本場藥力已退，能力回復原值（下一場要再打針）`);
 }
 function setTrain(hid,k){
@@ -3005,7 +3025,7 @@ function openHorse(hid){
   html+='<div class="sec">能力</div>'+ST_KEYS.map(k=>statBar(k,h)).join('');
   html+='<div class="sec">適性</div><div class="row wrap" style="gap:4px">'+
     `<span class="tag">草地 ${h.apt.turf}</span><span class="tag">泥地 ${h.apt.dirt}</span>`+
-    (h.magic?`<span class="tag good">💉神針（本場 105，跑完回復）</span>`:(h.needle?`<span class="tag">💉曾注 ${h.needle} 次</span>`:''))+
+    (h.magic?(magicCapOf(h)===DIM_CAP?`<span class="tag good" style="border-color:#6a7fd0;color:#cfd8ff">🌌降維補針（本場 100，跑完回復）</span>`:`<span class="tag good">💉神針（本場 105，跑完回復）</span>`):(h.needle?`<span class="tag">💉曾注 ${h.needle} 次</span>`:''))+
     `<span class="tag">短 ${h.apt.short}</span><span class="tag">中 ${h.apt.mid}</span><span class="tag">長 ${h.apt.long}</span>`+
     STYLES.map(st=>`<span class="tag">${st[1]} ${aptStyle(h,st[0])}</span>`).join('')+
     '</div>';
