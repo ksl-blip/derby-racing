@@ -1321,7 +1321,142 @@ function newGame(){
 
 function save(){
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){ /* 私密模式可能失敗，忽略 */ }
+  try{ cloudAuto(); }catch(e){}
 }
+/* ============ 雲端存檔（GitHub Gist）：跨裝置同步 ============ */
+const CLOUD_KEY='pj0003_cloud_cfg';
+const GIST_FILE='derby_racing_save.json';
+const CLOUD_REPO='ksl-blip/derby-racing';     /* 預設雲端位置（倉庫 saves/ 資料夾） */
+const CLOUD_PATH='saves/derby_save.json';
+function b64enc(str){ return btoa(unescape(encodeURIComponent(str))); }
+function b64dec(b64){ return decodeURIComponent(escape(atob(String(b64).replace(/\s/g,'')))); }
+let CLOUD_BUSY=false, CLOUD_LAST=0;
+function cloudCfg(){ try{ return JSON.parse(localStorage.getItem(CLOUD_KEY)||'{}'); }catch(e){ return {}; } }
+function cloudSetCfg(c){ try{ localStorage.setItem(CLOUD_KEY, JSON.stringify(c)); }catch(e){} }
+function cloudReady(){ const c=cloudCfg(); return !!(c.token&&((c.mode||'repo')==='repo'?true:c.gistId)); }
+function cloudWhen(t){ if(!t) return '未曾同步'; const d=new Date(t); return d.toLocaleString('zh-HK',{hour12:false}); }
+async function ghApi(method,url,body,token){
+  const r=await fetch(url,{method:method,headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const t=await r.text(); let j={}; try{ j=JSON.parse(t); }catch(e){}
+  if(!r.ok) throw new Error((j.message||('HTTP '+r.status))+(r.status===401?'（Token 無效）':r.status===404?'（找不到 Gist 或 Token 無 gist 權限）':''));
+  return j;
+}
+/* 上傳：無 gistId 先建立私有 Gist */
+async function cloudPush(silent){
+  const c=cloudCfg();
+  if(!c.token){ if(!silent) toast('請先設定雲端存檔'); return false; }
+  if(CLOUD_BUSY) return false;
+  CLOUD_BUSY=true;
+  try{
+    const payload=Object.assign({},S,{_cloudAt:Date.now()});
+    const content=JSON.stringify(payload);
+    if((c.mode||'repo')==='repo'){
+      const url='https://api.github.com/repos/'+(c.repo||CLOUD_REPO)+'/contents/'+CLOUD_PATH;
+      let sha=null;
+      try{ const cur=await ghApi('GET',url+'?ref='+(c.branch||'main'),null,c.token); sha=cur.sha; }catch(e){}
+      const body={message:'save: '+S.y+'年 第'+S.w+'週（自動同步）',content:b64enc(content),branch:(c.branch||'main')};
+      if(sha) body.sha=sha;
+      await ghApi('PUT',url,body,c.token);
+      c.lastPush=Date.now(); cloudSetCfg(c);
+      if(!silent) toast('已上傳雲端存檔 ☁');
+      return true;
+    }
+    if(!c.gistId){
+      const j=await ghApi('POST','https://api.github.com/gists',{description:'PJ0003 Derby Racing 存檔（自動同步）',public:false,files:{[GIST_FILE]:{content:content}}},c.token);
+      c.gistId=j.id; cloudSetCfg(c);
+    }else{
+      await ghApi('PATCH','https://api.github.com/gists/'+c.gistId,{files:{[GIST_FILE]:{content:content}}},c.token);
+    }
+    c.lastPush=Date.now(); cloudSetCfg(c);
+    if(!silent) toast('已上傳雲端存檔 ☁');
+    return true;
+  }catch(e){
+    if(!silent) toast('上傳失敗：'+e.message);
+    return false;
+  }finally{ CLOUD_BUSY=false; }
+}
+/* 下載：以 raw_url 取全文，避免 API 截斷 */
+async function cloudPull(silent){
+  const c=cloudCfg();
+  if(!cloudReady()){ if(!silent) toast('請先設定雲端存檔（Token 及 倉庫／Gist）'); return false; }
+  if(CLOUD_BUSY) return false;
+  CLOUD_BUSY=true;
+  try{
+    if((c.mode||'repo')==='repo'){
+      const url='https://api.github.com/repos/'+(c.repo||CLOUD_REPO)+'/contents/'+CLOUD_PATH+'?ref='+(c.branch||'main');
+      const cur=await ghApi('GET',url,null,c.token);
+      let text;
+      if(cur.content) text=b64dec(cur.content);
+      else if(cur.download_url) text=await (await fetch(cur.download_url+'?t='+Date.now())).text();
+      else throw new Error('雲端沒有存檔');
+      const d=JSON.parse(text);
+      if(!d||!d.horses) throw new Error('存檔格式不正確');
+      S=d; migrateSeason(); migrateHorses(); fixLocs();
+      save(); renderAll();
+      c.lastPull=Date.now(); cloudSetCfg(c);
+      if(!silent) toast('已從雲端讀取存檔 ☁');
+      return true;
+    }
+    const j=await ghApi('GET','https://api.github.com/gists/'+c.gistId,null,c.token);
+    const f=j.files&&j.files[GIST_FILE];
+    if(!f) throw new Error('雲端沒有存檔檔（'+GIST_FILE+'）');
+    let text=null;
+    if(f.truncated&&f.raw_url){ text=await (await fetch(f.raw_url)).text(); }
+    else if(f.content){ text=f.content; }
+    else if(f.raw_url){ text=await (await fetch(f.raw_url)).text(); }
+    const d=JSON.parse(text);
+    if(!d||!d.horses) throw new Error('存檔格式不正確');
+    S=d; migrateSeason(); migrateHorses(); fixLocs();
+    save(); renderAll();
+    c.lastPull=Date.now(); cloudSetCfg(c);
+    if(!silent) toast('已從雲端讀取存檔 ☁');
+    return true;
+  }catch(e){
+    if(!silent) toast('讀取失敗：'+e.message);
+    return false;
+  }finally{ CLOUD_BUSY=false; }
+}
+/* 每週自動存檔後，若開啟自動同步則推送（20 秒節流） */
+function cloudAuto(){
+  const c=cloudCfg();
+  if(!c.auto||!cloudReady()) return;
+  const now=Date.now();
+  if(now-CLOUD_LAST<20000) return;
+  CLOUD_LAST=now;
+  cloudPush(true);
+}
+function openCloud(){
+  const c=cloudCfg();
+  const c2=cloudCfg();
+  const html=`<div class="sub" style="margin-bottom:8px">存檔放在 GitHub 伺服器，同一 Token 在任何裝置輸入即可同步讀寫。</div>
+  <div class="lbl">儲存位置</div>
+  <div class="row wrap" style="gap:6px">
+    <label class="tag ${(c2.mode||'repo')==='repo'?'on':''}" style="padding:7px 10px;cursor:pointer"><input type="radio" name="clMode" value="repo" ${(c2.mode||'repo')==='repo'?'checked':''}> 倉庫 saves/</label>
+    <label class="tag ${c2.mode==='gist'?'on':''}" style="padding:7px 10px;cursor:pointer"><input type="radio" name="clMode" value="gist" ${c2.mode==='gist'?'checked':''}> 私有 Gist</label>
+  </div>
+  <div class="lbl">GitHub Token（repo 模式需 repo 權限；Gist 模式需 gist 權限）</div>
+  <input id="clToken" value="${c.token||''}" placeholder="ghp_..." style="width:100%;padding:9px;border-radius:8px;border:1px solid #2c5a3c;background:#08170f;color:#cfe4d2">
+  <div class="lbl">倉庫（repo 模式）／Gist ID（gist 模式，第一次留空自動建立）</div>
+  <input id="clGist" value="${(c.mode==='gist'?(c.gistId||''):(c.repo||CLOUD_REPO))}" placeholder="${CLOUD_REPO}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #2c5a3c;background:#08170f;color:#cfe4d2">
+  <label class="row" style="gap:6px;margin-top:10px;font-size:11.5px"><input type="checkbox" id="clAuto" ${c.auto?'checked':''}> 每週自動上傳（覆蓋雲端）</label>
+  <div class="sub" style="margin-top:8px;font-size:10px">上次上傳：${cloudWhen(c.lastPush)}｜上次下載：${cloudWhen(c.lastPull)}</div>
+  <div class="sub" style="margin-top:6px;font-size:10px">Token 只存於本機瀏覽器，不會寫進遊戲檔或存檔。</div>
+  <div class="btns" style="margin-top:12px"><button onclick="closeModal()">取消</button>
+    <button class="gold" onclick="cloudSaveCfg()">儲存設定</button></div>`;
+  openModal('☁ 雲端存檔', html);
+}
+function cloudSaveCfg(){
+  const t=(document.getElementById('clToken').value||'').trim();
+  const g=(document.getElementById('clGist').value||'').trim();
+  const a=document.getElementById('clAuto').checked;
+  const mc=document.querySelector('input[name="clMode"]:checked');
+  const mode=mc?mc.value:'repo';
+  const cc=Object.assign(cloudCfg(),{token:t,auto:a,mode:mode});
+  if(mode==='gist'){ cc.gistId=g; } else { cc.repo=(g||CLOUD_REPO); }
+  cloudSetCfg(cc);
+  toast('雲端存檔設定已儲存'); closeModal(); renderAll();
+}
+
 function load(){
   try{
     const raw=localStorage.getItem(SAVE_KEY);
@@ -3834,9 +3969,14 @@ function recordsHTML(){
   h+='<div class="card"><div class="btns">';
   h+='<button class="sm" onclick="save();toast(\'已存檔\')">立即存檔</button>';
   h+='<button class="sm ghost" onclick="doLoad()">讀取存檔</button>';
+  h+=`<button class="sm ${cloudReady()?'good':'gold'}" onclick="openCloud()">☁ 雲端存檔${cloudReady()?(cloudCfg().auto?'・自動':'・已設定'):''}</button>`;
+  if(cloudReady()){
+    h+='<button class="sm" onclick="cloudPush(false)">⬆ 上傳雲端</button>';
+    h+='<button class="sm" onclick="cloudPull(false)">⬇ 從雲端下載</button>';
+  }
   if(S.money<5000000) h+='<button class="sm gold" onclick="emergencyLoan()">緊急融資 ¥30,000,000</button>';
   h+='<button class="sm red" onclick="doReset()">重新開始</button>';
-  h+='</div><div class="sub" style="margin-top:6px">遊戲每週自動存檔於瀏覽器（localStorage）。</div></div>';
+  h+='</div><div class="sub" style="margin-top:6px">遊戲每週自動存檔於瀏覽器（localStorage）'+(cloudReady()?'；雲端：'+cloudWhen(cloudCfg().lastPush):'')+'。</div></div>';
   return h;
 }
 function doLoad(){
