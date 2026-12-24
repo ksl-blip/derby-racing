@@ -1387,27 +1387,28 @@ async function cloudPull(silent){
   try{
     if((c.mode||'repo')==='repo'){
       const repo=(c.repo||CLOUD_REPO), br=(c.branch||'main');
-      let text=null, apiErr=null;
-      if(c.token){
-        try{
-          const url='https://api.github.com/repos/'+repo+'/contents/'+CLOUD_PATH+'?ref='+br;
-          const cur=await ghApi('GET',url,null,c.token);
-          if(cur.content) text=b64dec(cur.content);
-          else if(cur.download_url) text=await (await fetch(cur.download_url+'?t='+Date.now())).text();
-        }catch(e){ apiErr=e.message; }
-      }
-      if(!text){   /* 後備：直接讀 raw（公開倉庫無需 Token） */
+      let text=null, apiErr=null, src='';
+      /* API 優先（內容即時）；raw 有 CDN 快取，只作後備 */
+      try{
+        const url='https://api.github.com/repos/'+repo+'/contents/'+CLOUD_PATH+'?ref='+br;
+        const cur = c.token ? await ghApi('GET',url,null,c.token)
+                            : await (async()=>{ const r=await fetch(url,{headers:{'Accept':'application/vnd.github+json'}});
+                                if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); })();
+        if(cur.content){ text=b64dec(cur.content); src='api'; }
+        else if(cur.download_url) text=await (await fetch(cur.download_url+'?t='+Date.now())).text();
+      }catch(e){ apiErr=e.message; }
+      if(!text){   /* 後備：raw（公開倉庫免 Token，但 CDN 可能落後數分鐘） */
         const raw='https://raw.githubusercontent.com/'+repo+'/'+br+'/'+CLOUD_PATH+'?t='+Date.now();
         const r=await fetch(raw);
         if(!r.ok) throw new Error(apiErr?('API：'+apiErr+'／RAW：HTTP '+r.status):('讀取失敗 HTTP '+r.status));
-        text=await r.text();
+        text=await r.text(); src='raw';
       }
       const d=JSON.parse(text);
       if(!d||!d.horses) throw new Error('存檔格式不正確');
       S=d; migrateSeason(); migrateHorses(); fixLocs();
       save(); renderAll();
       c.lastPull=Date.now(); c.lastErr=''; c.cloudStamp=saveStamp(S); cloudSetCfg(c);
-      if(!silent) toast('已從雲端讀取：'+saveStamp(S)+' ☁');
+      if(!silent) toast('已從雲端讀取：'+saveStamp(S)+(src==='raw'?'（CDN 後備，或落後數分鐘；設定 Token 可即時）':'')+' ☁');
       return true;
     }
     const j=await ghApi('GET','https://api.github.com/gists/'+c.gistId,null,c.token);
