@@ -2052,6 +2052,15 @@ function genWeeklyRaces(){
     if(!list.some(r=>r.gid===gid)) list.push(mkRace(gid,used));
   });
 
+  /* ---- 每週必須保有一定數目的二／三級賽（G2 ≥1、G3 ≥2） ---- */
+  (function(){
+    const need={g2:1,g3:2};
+    Object.keys(need).forEach(g=>{
+      let have=list.filter(r=>r.gid===g).length;
+      while(have<need[g]){ list.push(mkRace(g,used)); have++; }
+    });
+  })();
+
   /* ---- 依級別排序：重賞在最前 ---- */
   const ORD={g1:0,g2:1,g3:2,op:3,c3:4,c2:5,c1:6,maiden:7,new:8};
   list.sort((a,b)=>(ORD[a.gid]-ORD[b.gid])||a.name.localeCompare(b.name,'ja'));
