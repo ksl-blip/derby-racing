@@ -1333,7 +1333,9 @@ function b64dec(b64){ return decodeURIComponent(escape(atob(String(b64).replace(
 let CLOUD_BUSY=false, CLOUD_LAST=0;
 function cloudCfg(){ try{ return JSON.parse(localStorage.getItem(CLOUD_KEY)||'{}'); }catch(e){ return {}; } }
 function cloudSetCfg(c){ try{ localStorage.setItem(CLOUD_KEY, JSON.stringify(c)); }catch(e){} }
-function cloudReady(){ const c=cloudCfg(); return !!(c.token&&((c.mode||'repo')==='repo'?true:c.gistId)); }
+function cloudReady(){ const c=cloudCfg(); if((c.mode||'repo')==='repo') return true; return !!(c.token&&c.gistId); }
+function cloudErr(m){ const c=cloudCfg(); c.lastErr=m||''; c.lastErrAt=Date.now(); cloudSetCfg(c); }
+function saveStamp(d){ return d?(d.y+'年 第'+d.w+'週'+(d._cloudAt?'（'+cloudWhen(d._cloudAt)+'）':'')):'—'; }
 function cloudWhen(t){ if(!t) return '未曾同步'; const d=new Date(t); return d.toLocaleString('zh-HK',{hour12:false}); }
 async function ghApi(method,url,body,token){
   const r=await fetch(url,{method:method,headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
@@ -1371,6 +1373,7 @@ async function cloudPush(silent){
     if(!silent) toast('已上傳雲端存檔 ☁');
     return true;
   }catch(e){
+    cloudErr(e.message);
     if(!silent) toast('上傳失敗：'+e.message);
     return false;
   }finally{ CLOUD_BUSY=false; }
@@ -1383,18 +1386,28 @@ async function cloudPull(silent){
   CLOUD_BUSY=true;
   try{
     if((c.mode||'repo')==='repo'){
-      const url='https://api.github.com/repos/'+(c.repo||CLOUD_REPO)+'/contents/'+CLOUD_PATH+'?ref='+(c.branch||'main');
-      const cur=await ghApi('GET',url,null,c.token);
-      let text;
-      if(cur.content) text=b64dec(cur.content);
-      else if(cur.download_url) text=await (await fetch(cur.download_url+'?t='+Date.now())).text();
-      else throw new Error('雲端沒有存檔');
+      const repo=(c.repo||CLOUD_REPO), br=(c.branch||'main');
+      let text=null, apiErr=null;
+      if(c.token){
+        try{
+          const url='https://api.github.com/repos/'+repo+'/contents/'+CLOUD_PATH+'?ref='+br;
+          const cur=await ghApi('GET',url,null,c.token);
+          if(cur.content) text=b64dec(cur.content);
+          else if(cur.download_url) text=await (await fetch(cur.download_url+'?t='+Date.now())).text();
+        }catch(e){ apiErr=e.message; }
+      }
+      if(!text){   /* 後備：直接讀 raw（公開倉庫無需 Token） */
+        const raw='https://raw.githubusercontent.com/'+repo+'/'+br+'/'+CLOUD_PATH+'?t='+Date.now();
+        const r=await fetch(raw);
+        if(!r.ok) throw new Error(apiErr?('API：'+apiErr+'／RAW：HTTP '+r.status):('讀取失敗 HTTP '+r.status));
+        text=await r.text();
+      }
       const d=JSON.parse(text);
       if(!d||!d.horses) throw new Error('存檔格式不正確');
       S=d; migrateSeason(); migrateHorses(); fixLocs();
       save(); renderAll();
-      c.lastPull=Date.now(); cloudSetCfg(c);
-      if(!silent) toast('已從雲端讀取存檔 ☁');
+      c.lastPull=Date.now(); c.lastErr=''; c.cloudStamp=saveStamp(S); cloudSetCfg(c);
+      if(!silent) toast('已從雲端讀取：'+saveStamp(S)+' ☁');
       return true;
     }
     const j=await ghApi('GET','https://api.github.com/gists/'+c.gistId,null,c.token);
@@ -1412,6 +1425,7 @@ async function cloudPull(silent){
     if(!silent) toast('已從雲端讀取存檔 ☁');
     return true;
   }catch(e){
+    cloudErr(e.message);
     if(!silent) toast('讀取失敗：'+e.message);
     return false;
   }finally{ CLOUD_BUSY=false; }
@@ -1424,6 +1438,15 @@ function cloudAuto(){
   if(now-CLOUD_LAST<20000) return;
   CLOUD_LAST=now;
   cloudPush(true);
+}
+/* 新裝置預設指向同一個雲端位置：無 Token 也能下載（讀取公開倉庫） */
+(function(){
+  const c=cloudCfg();
+  if(!c.mode||!c.repo) cloudSetCfg(Object.assign({mode:'repo',repo:CLOUD_REPO},c,{mode:c.mode||'repo',repo:c.repo||CLOUD_REPO}));
+})();
+function cloudPullAsk(){
+  if(!confirm('以雲端存檔覆蓋目前進度？\n\n（建議先「立即存檔」保留本機版本）')) return;
+  cloudPull(false);
 }
 function openCloud(){
   const c=cloudCfg();
@@ -1439,11 +1462,35 @@ function openCloud(){
   <div class="lbl">倉庫（repo 模式）／Gist ID（gist 模式，第一次留空自動建立）</div>
   <input id="clGist" value="${(c.mode==='gist'?(c.gistId||''):(c.repo||CLOUD_REPO))}" placeholder="${CLOUD_REPO}" style="width:100%;padding:9px;border-radius:8px;border:1px solid #2c5a3c;background:#08170f;color:#cfe4d2">
   <label class="row" style="gap:6px;margin-top:10px;font-size:11.5px"><input type="checkbox" id="clAuto" ${c.auto?'checked':''}> 每週自動上傳（覆蓋雲端）</label>
-  <div class="sub" style="margin-top:8px;font-size:10px">上次上傳：${cloudWhen(c.lastPush)}｜上次下載：${cloudWhen(c.lastPull)}</div>
+  <div class="sub" style="margin-top:8px;font-size:10px">上次上傳：${cloudWhen(c.lastPush)}｜上次下載：${cloudWhen(c.lastPull)}${c.cloudStamp?'｜雲端版本：'+c.cloudStamp:''}</div>
+  ${c.lastErr?`<div class="tag" style="margin-top:6px;border-color:#a33;color:#ffb3b3">上次錯誤：${c.lastErr}</div>`:''}
+  <div class="lbl">跨裝置設定碼（電腦按「產生」→ 手機貼上按「套用」）</div>
+  <input id="clCode" placeholder="貼上設定碼" style="width:100%;padding:9px;border-radius:8px;border:1px solid #2c5a3c;background:#08170f;color:#cfe4d2">
+  <div class="btns" style="margin-top:6px"><button class="sm" onclick="cloudExportCode()">📋 產生設定碼</button>
+    <button class="sm" onclick="cloudImportCode()">✓ 套用設定碼</button></div>
   <div class="sub" style="margin-top:6px;font-size:10px">Token 只存於本機瀏覽器，不會寫進遊戲檔或存檔。</div>
   <div class="btns" style="margin-top:12px"><button onclick="closeModal()">取消</button>
     <button class="gold" onclick="cloudSaveCfg()">儲存設定</button></div>`;
   openModal('☁ 雲端存檔', html);
+}
+function cloudExportCode(){
+  const c=cloudCfg();
+  const code=b64enc(JSON.stringify({mode:c.mode||'repo',repo:c.repo||CLOUD_REPO,gistId:c.gistId||'',token:c.token||''}));
+  const el=document.getElementById('clCode');
+  if(el){ el.value=code; el.select(); }
+  try{ navigator.clipboard.writeText(code); toast('設定碼已複製，貼到另一部裝置即可'); }
+  catch(e){ toast('已產生設定碼，請手動複製'); }
+}
+function cloudImportCode(){
+  const el=document.getElementById('clCode');
+  const raw=(el&&el.value||'').trim();
+  if(!raw){ toast('請先貼上設定碼'); return; }
+  try{
+    const o=JSON.parse(b64dec(raw));
+    cloudSetCfg(Object.assign(cloudCfg(),o,{auto:true}));
+    toast('已匯入雲端設定，可直接下載存檔');
+    closeModal(); renderAll();
+  }catch(e){ toast('設定碼格式不正確'); }
 }
 function cloudSaveCfg(){
   const t=(document.getElementById('clToken').value||'').trim();
@@ -3972,7 +4019,7 @@ function recordsHTML(){
   h+=`<button class="sm ${cloudReady()?'good':'gold'}" onclick="openCloud()">☁ 雲端存檔${cloudReady()?(cloudCfg().auto?'・自動':'・已設定'):''}</button>`;
   if(cloudReady()){
     h+='<button class="sm" onclick="cloudPush(false)">⬆ 上傳雲端</button>';
-    h+='<button class="sm" onclick="cloudPull(false)">⬇ 從雲端下載</button>';
+    h+='<button class="sm" onclick="cloudPullAsk()">⬇ 從雲端下載</button>';
   }
   if(S.money<5000000) h+='<button class="sm gold" onclick="emergencyLoan()">緊急融資 ¥30,000,000</button>';
   h+='<button class="sm red" onclick="doReset()">重新開始</button>';
